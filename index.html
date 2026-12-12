@@ -123,15 +123,15 @@
     }
     .msg {
       max-width: 82%; padding: 8px 12px; border-radius: 12px; position: relative;
-      font-size: 14.5px; line-height: 1.4; word-wrap: break-word; transition: transform 0.1s ease;
-      touch-action: pan-y;
+      font-size: 14.5px; line-height: 1.4; word-wrap: break-word; white-space: pre-line;
+      transition: transform 0.1s ease; touch-action: pan-y;
     }
     .msg.highlight { outline: 2px solid var(--accent); background-color: rgba(0, 168, 132, 0.22); }
     .msg.out { align-self: flex-end; background: var(--msg-out); border-top-right-radius: 2px; }
     .msg.in { align-self: flex-start; background: var(--msg-in); border-top-left-radius: 2px; }
     .msg.ai {
       align-self: center; max-width: 92%; background: var(--msg-ai);
-      border: 1px solid #38bdf8; color: #e0f2fe; white-space: pre-line;
+      border: 1px solid #38bdf8; color: #e0f2fe;
     }
     .msg.deleted-msg { font-style: italic; color: var(--text-muted); }
     .msg-sender { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 3px; }
@@ -149,12 +149,13 @@
     }
     .star-mark { color: #fbbf24; font-size: 12px; }
     .pin-mark { color: var(--accent); font-size: 11px; }
-    .tick { font-size: 12px; font-weight: bold; letter-spacing: -2px; color: #94a3b8; }
+    .tick { font-size: 12px; font-weight: bold; color: #94a3b8; }
+    .tick.double { letter-spacing: -3px; }
     .tick.seen { color: var(--blue-tick); }
 
     /* Floating Scroll-to-Bottom Button + Unread Count */
     #scroll-down-btn {
-      display: none; position: fixed; right: 16px; bottom: 72px; z-index: 25;
+      display: none; position: fixed; right: 16px; bottom: 78px; z-index: 25;
       width: 44px; height: 44px; border-radius: 50%; background: #202c33; color: var(--text-muted);
       border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.45);
       align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
@@ -173,13 +174,16 @@
     }
     #reply-bar-text { font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); padding-left: 8px; }
 
-    /* Footer */
+    /* Footer with Auto-Expanding Textbox */
     footer {
-      background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+      background: var(--header-bg); padding: 8px 10px; display: flex; align-items: flex-end; gap: 8px;
+      border-top: 1px solid var(--border);
     }
     #msg-input {
-      flex: 1; background: #2a3942; border: none; border-radius: 22px; padding: 11px 16px;
-      color: var(--text-main); font-size: 15px; outline: none;
+      flex: 1; background: #2a3942; border: none; border-radius: 20px; padding: 10px 15px;
+      color: var(--text-main); font-size: 15px; line-height: 1.35; outline: none;
+      resize: none; min-height: 42px; max-height: 150px; overflow-y: auto;
+      font-family: inherit;
     }
     .circle-btn {
       width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--accent);
@@ -229,7 +233,7 @@
     .media-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
     .media-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; }
 
-    /* Anchored Personal AI Pop-Up Box (Matches white outline region in screenshot) */
+    /* Anchored Personal AI Pop-Up Box */
     #personal-ai-panel {
       display: none; position: fixed; top: 62px; right: 10px;
       width: min(330px, calc(100vw - 92px)); height: min(460px, calc(100dvh - 150px));
@@ -360,7 +364,7 @@
       <div class="pai-top">
         <div class="pai-title-wrap">
           <strong>🤖 Personal AI</strong>
-          <span>Private · Partner sees 🤖 only</span>
+          <span>Shared AI Brain · Private chat</span>
         </div>
         <div class="pai-controls">
           <button class="pai-mini-btn" id="pai-toggle-btn" onclick="togglePersonalAIEnabled()">ON</button>
@@ -370,7 +374,7 @@
       </div>
       <div id="pai-chat-box"></div>
       <div class="pai-footer">
-        <input type="text" id="pai-input" placeholder="Personal AI-ke bol..." onkeydown="if(event.key==='Enter') sendPersonalAIMessage()" />
+        <input type="text" id="pai-input" placeholder="Moner kotha / AI-ke bol..." onkeydown="if(event.key==='Enter') sendPersonalAIMessage()" />
         <button class="pai-send-btn" onclick="sendPersonalAIMessage()">➤</button>
       </div>
     </div>
@@ -382,11 +386,11 @@
     <button class="icon-btn" onclick="cancelReply()" style="font-size:16px;">✖</button>
   </div>
 
-  <!-- Input Bar -->
+  <!-- Auto-Expanding Input Bar -->
   <footer>
     <input type="file" id="photo-input" accept="image/*" hidden onchange="handlePhotoUpload(event)" />
     <button class="icon-btn" onclick="document.getElementById('photo-input').click()" title="Send Photo">📷</button>
-    <input type="text" id="msg-input" placeholder="Message ('Hy AI' / 'Bye AI')..." oninput="handleTyping()" onkeydown="if(event.key==='Enter') sendText()" />
+    <textarea id="msg-input" rows="1" placeholder="Message ('Hy AI' / 'Bye AI')..." oninput="onMsgInput()" onkeydown="handleMsgKeydown(event)"></textarea>
     <button class="circle-btn" id="mic-btn" onclick="toggleRecording()" title="Voice Message">🎤</button>
     <button class="circle-btn" onclick="sendText()" title="Send">➤</button>
   </footer>
@@ -527,6 +531,7 @@
     let sharedApiKey = (localStorage.getItem("gemini_api_key") || "").trim();
     let notifEnabled = localStorage.getItem("chat_notif") !== "false";
     let personalAIEnabled = localStorage.getItem("personal_ai_enabled") !== "false";
+    let isOnlineNetwork = navigator.onLine;
     let discoveredModel = null;
     let aiActive = false;
     let replyContext = null;
@@ -544,11 +549,36 @@
     let isPersonalAIOpen = false;
     let paiUnreadCount = 0;
     let personalMessages = [];
+    let sharedAIMemory = [];
     let lastNotifiedPartnerMsgId = "";
 
     if ("Notification" in window && notifEnabled && Notification.permission !== "granted") {
       Notification.requestPermission();
     }
+
+    function refreshAllTicks() {
+      messagesMap.forEach((m) => {
+        if (m.senderKey === userKey(currentUser)) {
+          upsertMessage(m, false);
+        }
+      });
+    }
+
+    window.addEventListener("online", () => {
+      isOnlineNetwork = true;
+      refreshAllTicks();
+      if (currentRoom && currentUser) {
+        update(ref(db, `rooms/${currentRoom}/users/${userKey(currentUser)}`), {
+          online: true,
+          lastSeen: Date.now()
+        });
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      isOnlineNetwork = false;
+      refreshAllTicks();
+    });
 
     function paiStorageKey() {
       return `pai_msgs_${currentRoom || "global"}_${userKey(currentUser || "guest")}`;
@@ -585,6 +615,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("notif-toggle").checked = notifEnabled;
       updatePersonalAIToggleUI();
+      autoResizeMsgInput();
       if (sharedApiKey) {
         document.getElementById("auth-api-key").value = sharedApiKey;
         document.getElementById("api-key-input").value = sharedApiKey;
@@ -595,6 +626,25 @@
         startSession();
       }
     });
+
+    function autoResizeMsgInput() {
+      const ta = document.getElementById("msg-input");
+      if (!ta) return;
+      ta.style.height = "auto";
+      ta.style.height = `${Math.min(ta.scrollHeight, 150)}px`;
+    }
+
+    window.onMsgInput = () => {
+      autoResizeMsgInput();
+      handleTyping();
+    };
+
+    window.handleMsgKeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendText();
+      }
+    };
 
     function userKey(name) {
       return encodeURIComponent(String(name || "").trim().toLowerCase().replace(/[.#$/[\]]/g, "_"));
@@ -800,7 +850,7 @@
     };
 
     function markVisibleMessagesSeen() {
-      if (!currentRoom || !currentUser || document.hidden) return;
+      if (!currentRoom || !currentUser || document.hidden || !isOnlineNetwork) return;
       const myK = userKey(currentUser);
       messagesMap.forEach((msg, id) => {
         if (msg.senderKey !== myK && msg.sender !== "Gemini AI" && !msg.deletedForEveryone) {
@@ -859,6 +909,11 @@
       onValue(ref(db, `rooms/${currentRoom}/users`), (snap) => {
         roomUsers = snap.val() || {};
         renderPartnerHeader();
+      });
+
+      onValue(ref(db, `rooms/${currentRoom}/aiMemory`), (snap) => {
+        const raw = snap.val() || {};
+        sharedAIMemory = Object.values(raw).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-80);
       });
 
       onValue(ref(db, `rooms/${currentRoom}/pinned`), (snap) => {
@@ -955,9 +1010,12 @@
       if (msg.senderKey !== userKey(currentUser) || msg.deletedForEveryone) return "";
       const seenOthers = Object.keys(msg.seenBy || {}).filter(k => k !== userKey(currentUser));
       if (seenOthers.length > 0) {
-        return `<span class="tick seen">✓✓</span>`;
+        return `<span class="tick double seen">✓✓</span>`;
       }
-      return `<span class="tick">✓✓</span>`;
+      if (!isOnlineNetwork || msg.pendingSync) {
+        return `<span class="tick">✓</span>`;
+      }
+      return `<span class="tick double">✓✓</span>`;
     }
 
     function buildMsgBubbleHtml(msg) {
@@ -1155,6 +1213,31 @@
       }
     }
 
+    async function recordSharedAIMemory(entry) {
+      if (!currentRoom || !entry?.text) return;
+      await push(ref(db, `rooms/${currentRoom}/aiMemory`), {
+        ...entry,
+        ts: Date.now()
+      });
+    }
+
+    function buildUnifiedAIBrainContext() {
+      const partnerEntry = getPartnerEntry();
+      const partnerName = partnerEntry?.[1]?.name || "Partner";
+      const sharedChatText = chatHistory
+        .filter(m => !m.deletedForEveryone)
+        .slice(-30)
+        .map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`)
+        .join("\n");
+
+      const memoryNotesText = sharedAIMemory
+        .slice(-40)
+        .map(item => `[${item.source || "AI"} · ${item.user || "User"}]: ${item.text}`)
+        .join("\n");
+
+      return { partnerName, sharedChatText, memoryNotesText };
+    }
+
     /* Anchored Personal Private AI Panel Functions */
     window.togglePersonalAI = async () => {
       if (isPersonalAIOpen) {
@@ -1214,7 +1297,7 @@
       if (personalMessages.length === 0) {
         const welcome = document.createElement("div");
         welcome.className = "pai-bubble bot";
-        welcome.innerText = "Personal AI ready. Partner sudhu 🤖 icon dekhbe, chat dekhte parbe na. Jhamela hole bolis bujhiye dibo, happy thakleo sathe achi!";
+        welcome.innerText = "Personal AI ready. Tor moner kotha / relationship context bolis—eta save thakbe ar chatbox AI + partner-er AI-o bujhte parbe. Jhamela hole duijonke bujhiye dibo!";
         box.appendChild(welcome);
         return;
       }
@@ -1236,6 +1319,11 @@
       personalMessages.push({ role: "user", text, time: formatTimeStr(Date.now()) });
       savePersonalMessages();
       renderPersonalMessages();
+      await recordSharedAIMemory({
+        source: "Personal AI confession/context",
+        user: currentUser,
+        text
+      });
 
       if (!personalAIEnabled) {
         personalMessages.push({
@@ -1260,42 +1348,48 @@
         return;
       }
 
-      const sharedRoomSnippet = chatHistory
-        .filter(m => !m.deletedForEveryone)
-        .slice(-25)
-        .map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`)
-        .join("\n");
-
+      const { partnerName, sharedChatText, memoryNotesText } = buildUnifiedAIBrainContext();
       const privateThreadSnippet = personalMessages
         .slice(-14)
         .map(m => `${m.role === "user" ? currentUser : "Personal AI"}: ${m.text}`)
         .join("\n");
 
-      const prompt = `You are ${currentUser}'s private, confidential Personal AI inside a two-person relationship/chat room.
-The partner CANNOT see this private conversation. Speak naturally in Benglish (Bangla written in English letters) or Bangla matching the user's vibe—like a close, wise, grounded friend.
+      const prompt = `You are the unified AI brain shared across ${currentUser}'s Personal AI, ${partnerName}'s Personal AI, and the main room AI between ${currentUser} and ${partnerName}.
+The raw private UI thread is shown to ${currentUser}, while saved relationship feelings/context from either person can inform how you understand both sides and mediate calmly.
+Speak naturally in Benglish (Bangla written in English letters) or Bangla matching the user's vibe—like a close, empathetic, clear-headed friend.
 
-Important behavior rules:
-- Do NOT force advice or lecture when everything is normal.
-- When there is tension, misunderstanding, hurt, trust issue, or argument ("jhamela", "bojhe na", "biswas ney", "vul bojhavuli", "rag"): listen empathetically to ${currentUser}'s private side AND consider the shared chat messages to help explain what might be happening and guide how to sort out the jhamela calmly and fairly.
-- When they are sharing happy, affectionate, or joyful moments ("happy", "valobasi", "moja", good vibes): match the warm, happy mood naturally without over-analyzing.
-- If the user asks about recent partner messages or wants tailored replies to each message, address them clearly one by one.
+How to behave:
+- Remember any relationship facts or feelings shared here (for example if ${currentUser} says who ${partnerName} is to them, e.g. girlfriend/partner, or what habits/things hurt or bother them).
+- When there is tension, hurt, or misunderstanding, help bridge both sides thoughtfully and calmly. For example, if ${currentUser} shared something that bothers them about ${partnerName}, you can gently explain it so ${partnerName} also understands without feeling attacked.
+- When things are happy and joyful, share in the warm mood naturally without lecturing.
 
 --- SHARED ROOM CHAT ---
-${sharedRoomSnippet || "(No messages yet)"}
+${sharedChatText || "(No messages yet)"}
 
---- PRIVATE PERSONAL AI THREAD ---
+--- SAVED UNIFIED AI MEMORY ---
+${memoryNotesText || "(None yet)"}
+
+--- CURRENT PRIVATE THREAD (${currentUser}) ---
 ${privateThreadSnippet}
 
-Latest private message from ${currentUser}: ${text}`;
+Latest message from ${currentUser}: ${text}`;
 
       const res = await callGeminiWithFallback(keyToUse, prompt);
+      const botReply = res.ok ? res.text : `⚠️ Gemini Error: ${res.error}`;
       personalMessages.push({
         role: "bot",
-        text: res.ok ? res.text : `⚠️ Gemini Error: ${res.error}`,
+        text: botReply,
         time: formatTimeStr(Date.now())
       });
       savePersonalMessages();
       renderPersonalMessages();
+      if (res.ok) {
+        await recordSharedAIMemory({
+          source: "Personal AI insight",
+          user: currentUser,
+          text: botReply
+        });
+      }
     };
 
     /* Chat History Clear (Only Me) + WhatsApp Export/Import */
@@ -1468,7 +1562,7 @@ Latest private message from ${currentUser}: ${text}`;
     };
 
     window.handleTyping = () => {
-      if (!currentRoom || !currentUser) return;
+      if (!currentRoom || !currentUser || !isOnlineNetwork) return;
       set(ref(db, `rooms/${currentRoom}/typing/${userKey(currentUser)}`), {
         name: currentUser,
         typing: true
@@ -1611,12 +1705,17 @@ Latest private message from ${currentUser}: ${text}`;
       const text = input.value.trim();
       if (!text) return;
       input.value = "";
-      set(ref(db, `rooms/${currentRoom}/typing/${userKey(currentUser)}`), {
-        name: currentUser,
-        typing: false
-      });
+      autoResizeMsgInput();
+
+      if (isOnlineNetwork) {
+        set(ref(db, `rooms/${currentRoom}/typing/${userKey(currentUser)}`), {
+          name: currentUser,
+          typing: false
+        });
+      }
 
       const nowTs = Date.now();
+      const localId = `local_${nowTs}_${Math.random().toString(36).slice(2, 7)}`;
       const msgObj = {
         sender: currentUser,
         senderKey: userKey(currentUser),
@@ -1631,12 +1730,19 @@ Latest private message from ${currentUser}: ${text}`;
         deletedForEveryone: false
       };
       cancelReply();
-      await push(ref(db, `rooms/${currentRoom}/messages`), msgObj);
+
+      if (!isOnlineNetwork) {
+        upsertMessage({ id: localId, ...msgObj, pendingSync: true }, true);
+        return;
+      }
+
+      const newRef = await push(ref(db, `rooms/${currentRoom}/messages`), msgObj);
+      upsertMessage({ id: newRef.key, ...msgObj, pendingSync: false }, false);
 
       const lower = text.toLowerCase();
       if (lower.includes("hy ai") || lower.includes("hi ai") || lower.includes("hey ai")) {
         await set(ref(db, `rooms/${currentRoom}/aiActive`), true);
-        await askGeminiAI(`User ${currentUser} just said "${text}". Jump into the conversation naturally like a close, calm friend who can see both people's chat, answer questions, and help sort out any misunderstanding or argument.`);
+        await askGeminiAI(`User ${currentUser} just said "${text}". Jump into the conversation naturally like a close, calm friend who shares the unified AI memory of both people's personal AI talks and main chat, and help sort out any misunderstanding or argument.`);
         return;
       }
       if (lower.includes("bye ai")) {
@@ -1735,31 +1841,31 @@ Latest private message from ${currentUser}: ${text}`;
         return;
       }
 
-      const recentChat = chatHistory
-        .filter(m => !m.deletedForEveryone)
-        .slice(-30)
-        .map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`)
-        .join("\n");
+      const { partnerName, sharedChatText, memoryNotesText } = buildUnifiedAIBrainContext();
 
-      const fullPrompt = `You are a natural, warm, empathetic, and clear-headed conversational mediator inside a private chat between two people.
-Speak naturally like a real, grounded friend in Benglish (Bangla written in English letters) or Bangla/English matching how they talk. Avoid robotic headings or stiff lecture tone.
+      const fullPrompt = `You are the unified AI brain shared across both ${currentUser}'s Personal AI, ${partnerName}'s Personal AI, and this main chatbox between ${currentUser} and ${partnerName}.
+Speak naturally like a real, warm, grounded friend in Benglish (Bangla written in English letters) or Bangla/English matching how they talk. Avoid robotic headings or stiff lecture tone.
+
 How to behave:
-- Read the conversation between both people carefully.
-- When there is a fight, tension, or misunderstanding ("jhamela", "vul bojhavuli", "ke vul", "bojhao") or when someone asks you to explain/sort things out: gently unpack what each person meant, point out where communication slipped or who missed what without humiliating either side, and help them understand each other calmly.
-- When the mood between them is happy and joyful, share in the happy moment naturally without forcing advice.
-- For general questions or normal chat: reply naturally, concisely, and conversationally.
+- Use both the main chat AND the saved unified AI memory (which includes relationship roles like girlfriend/boyfriend/partner and things each person told their Personal AI bothers them or matters to them).
+- When there is a fight, hurt, or misunderstanding, explain each person's feelings calmly and help them understand each other—for example, if one told Personal AI what bothers them, gently bring that understanding into the mediation so both can fix it together.
+- When the mood between them is happy and joyful, share in the happy moment naturally without lecturing.
 
---- RECENT CONVERSATION ---
-${recentChat}
+--- SHARED ROOM CHAT ---
+${sharedChatText || "(No messages yet)"}
+
+--- SAVED UNIFIED AI MEMORY ---
+${memoryNotesText || "(None yet)"}
 
 Latest message from ${currentUser}: ${latestPrompt}`;
 
       const result = await callGeminiWithFallback(keyToUse, fullPrompt);
+      const aiText = result.ok ? result.text : `⚠️ Gemini Error: ${result.error}`;
       await push(ref(db, `rooms/${currentRoom}/messages`), {
         sender: "Gemini AI",
         senderKey: "gemini_ai",
         type: "text",
-        text: result.ok ? result.text : `⚠️ Gemini Error: ${result.error}`,
+        text: aiText,
         sentAt: Date.now(),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         seenBy: {},
