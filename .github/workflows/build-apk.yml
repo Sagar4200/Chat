@@ -27,11 +27,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Android SDK Packages
+      - name: Ensure Android SDK & Build Tools
         run: |
-          mkdir -p $ANDROID_HOME/cmdline-tools
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          yes | sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          set -e
+          SDK_DIR="$ANDROID_HOME"
+          mkdir -p "$SDK_DIR/cmdline-tools"
+
+          SDKMANAGER_BIN=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1 || true)
+
+          if [ -z "$SDKMANAGER_BIN" ]; then
+            echo "Downloading Android command-line tools..."
+            curl -sSL -o /tmp/cmdlinetools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q /tmp/cmdlinetools.zip -d /tmp/cmdlinetools
+            mkdir -p "$SDK_DIR/cmdline-tools/latest"
+            mv /tmp/cmdlinetools/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
+            SDKMANAGER_BIN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          chmod +x "$SDKMANAGER_BIN"
+          export PATH="$(dirname "$SDKMANAGER_BIN"):$SDK_DIR/platform-tools:$PATH"
+
+          yes | "$SDKMANAGER_BIN" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER_BIN" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Prepare Web Assets & Install Capacitor
         run: |
