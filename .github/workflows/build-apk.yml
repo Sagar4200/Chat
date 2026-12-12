@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -23,8 +27,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK Packages
+        run: |
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Prepare Web Assets & Install Capacitor
         run: |
@@ -33,7 +40,7 @@ jobs:
           npm install
           npx cap add android
 
-      - name: Inject Android Permissions (Mic, Camera, Notifications, Internet)
+      - name: Inject Android Permissions
         run: |
           python3 -c '
           manifest_path = "android/app/src/main/AndroidManifest.xml"
@@ -46,8 +53,10 @@ jobs:
           <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
           <uses-permission android:name="android.permission.VIBRATE" />
           """
-          content = content.replace("<application", perms + "\n    <application")
-          content = content.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
+          if "android.permission.RECORD_AUDIO" not in content:
+              content = content.replace("<application", perms + "\n    <application")
+          if "android:usesCleartextTraffic" not in content:
+              content = content.replace("<application", "<application android:usesCleartextTraffic=\"true\"")
           with open(manifest_path, "w") as f:
               f.write(content)
           '
@@ -57,7 +66,7 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
