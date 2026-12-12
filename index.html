@@ -8,63 +8,70 @@
     :root {
       --bg-dark: #0b141a;
       --header-bg: #202c33;
-      --chat-bg: #0b141a;
       --msg-out: #005c4b;
       --msg-in: #202c33;
-      --msg-ai: #1e2a38;
+      --msg-ai: #172536;
       --accent: #00a884;
       --text-main: #e9edef;
       --text-muted: #8696a0;
       --border: #2a3942;
+      --blue-tick: #53bdeb;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Login / Room Screen */
+    /* Auth Screen */
     #auth-screen {
       position: fixed; inset: 0; background: var(--bg-dark); z-index: 100;
       display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px;
     }
     .auth-card {
-      background: var(--header-bg); width: 100%; max-width: 380px; padding: 28px;
-      border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); border: 1px solid var(--border);
+      background: var(--header-bg); width: 100%; max-width: 380px; padding: 26px;
+      border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); border: 1px solid var(--border);
     }
     .auth-card h2 { color: var(--accent); margin-bottom: 6px; font-size: 24px; text-align: center; }
-    .auth-card p { color: var(--text-muted); font-size: 13px; text-align: center; margin-bottom: 20px; }
-    .input-group { margin-bottom: 14px; }
-    .input-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .auth-card p { color: var(--text-muted); font-size: 13px; text-align: center; margin-bottom: 18px; }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
     .input-group input {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--bg-dark); color: var(--text-main); font-size: 15px; outline: none;
+      width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-dark); color: var(--text-main); font-size: 14.5px; outline: none;
     }
     .input-group input:focus { border-color: var(--accent); }
-    .btn-row { display: flex; gap: 10px; margin-top: 18px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
     .btn {
-      flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: 600;
-      font-size: 14px; cursor: pointer; transition: 0.2s;
+      flex: 1; padding: 11px; border: none; border-radius: 10px; font-weight: 600;
+      font-size: 14px; cursor: pointer;
     }
     .btn-primary { background: var(--accent); color: #0b141a; }
     .btn-secondary { background: #2a3942; color: var(--text-main); }
 
-    /* Chat Header */
+    /* Header */
     header {
-      background: var(--header-bg); padding: 10px 14px; display: flex; align-items: center;
-      justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 10;
+      background: var(--header-bg); padding: 10px 12px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 10; gap: 8px;
     }
-    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .avatar {
       width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #0b141a;
-      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; flex-shrink: 0;
     }
-    .room-info h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .room-info { min-width: 0; flex: 1; }
+    .room-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .room-title-row h3 { font-size: 15px; font-weight: 600; }
     .ai-badge {
       font-size: 10px; padding: 2px 7px; border-radius: 12px; font-weight: bold;
-      background: #374151; color: #9ca3af; transition: 0.3s;
+      background: #374151; color: #9ca3af;
     }
-    .ai-badge.active { background: #10b981; color: #06281e; box-shadow: 0 0 8px #10b981; }
-    #typing-status { font-size: 12px; color: var(--accent); height: 16px; }
-    .header-actions { display: flex; gap: 12px; }
-    .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+    .ai-badge.active { background: #10b981; color: #06281e; }
+    .presence-bar {
+      font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+    }
+    .online-dot { color: #22c55e; font-weight: 600; }
+    .offline-dot { color: #94a3b8; }
+    #typing-status { font-size: 11.5px; color: var(--accent); min-height: 15px; }
+    .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 19px; cursor: pointer; padding: 4px; }
 
     /* Chat Feed */
     #chat-box {
@@ -72,19 +79,18 @@
       background-image: radial-gradient(#182229 1px, transparent 1px); background-size: 20px 20px;
     }
     .msg {
-      max-width: 80%; padding: 8px 12px; border-radius: 12px; position: relative;
-      font-size: 14.5px; line-height: 1.4; word-wrap: break-word; animation: fadeIn 0.15s ease;
+      max-width: 82%; padding: 8px 12px; border-radius: 12px; position: relative;
+      font-size: 14.5px; line-height: 1.4; word-wrap: break-word;
     }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .msg.out { align-self: flex-end; background: var(--msg-out); border-top-right-radius: 2px; }
     .msg.in { align-self: flex-start; background: var(--msg-in); border-top-left-radius: 2px; }
     .msg.ai {
       align-self: center; max-width: 92%; background: var(--msg-ai);
-      border: 1px solid #38bdf8; border-radius: 12px; color: #e0f2fe;
+      border: 1px solid #38bdf8; color: #e0f2fe;
     }
     .msg-sender { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 3px; }
     .msg.out .msg-sender { display: none; }
-    .msg.ai .msg-sender { color: #34d399; display: flex; align-items: center; gap: 4px; }
+    .msg.ai .msg-sender { color: #34d399; }
     .reply-quote {
       background: rgba(0,0,0,0.25); border-left: 3px solid var(--accent);
       padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-bottom: 5px; color: #cbd5e1;
@@ -92,19 +98,21 @@
     .msg-img { max-width: 100%; border-radius: 8px; margin-top: 4px; max-height: 260px; object-fit: cover; }
     audio { width: 210px; height: 36px; margin-top: 4px; }
     .msg-meta {
-      display: flex; justify-content: flex-end; align-items: center; gap: 6px;
-      font-size: 10px; color: rgba(255,255,255,0.6); margin-top: 4px;
+      display: flex; justify-content: flex-end; align-items: center; gap: 5px;
+      font-size: 10.5px; color: rgba(255,255,255,0.65); margin-top: 4px;
     }
-    .reply-trigger { cursor: pointer; opacity: 0.7; font-size: 12px; }
+    .tick { font-size: 12px; font-weight: bold; letter-spacing: -2px; color: #94a3b8; }
+    .tick.seen { color: var(--blue-tick); }
+    .reply-trigger { cursor: pointer; opacity: 0.75; font-size: 12px; margin-left: 2px; }
 
-    /* Reply Preview Bar */
+    /* Reply Bar */
     #reply-bar {
       display: none; background: var(--header-bg); padding: 8px 14px;
       border-top: 1px solid var(--border); justify-content: space-between; align-items: center;
     }
     #reply-bar-text { font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); padding-left: 8px; }
 
-    /* Bottom Input Area */
+    /* Footer */
     footer {
       background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
     }
@@ -114,10 +122,9 @@
     }
     .circle-btn {
       width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--accent);
-      color: #0b141a; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      color: #0b141a; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
-    .circle-btn.recording { background: #ef4444; color: white; animation: pulse 1s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    .circle-btn.recording { background: #ef4444; color: white; }
 
     /* Settings Modal */
     #settings-modal {
@@ -128,8 +135,8 @@
       background: var(--header-bg); width: 100%; max-width: 380px; padding: 22px;
       border-radius: 14px; border: 1px solid var(--border);
     }
-    .modal-box h3 { margin-bottom: 12px; color: var(--accent); }
-    .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.4; }
+    .modal-box h3 { margin-bottom: 10px; color: var(--accent); }
+    .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -138,14 +145,18 @@
   <div id="auth-screen">
     <div class="auth-card">
       <h2>AI Duo Chat</h2>
-      <p>WhatsApp-style private room + Gemini AI Referee</p>
+      <p>Private room + Live status + Blue tick + Gemini AI</p>
       <div class="input-group">
         <label>Tomar Nam (Your Name)</label>
         <input type="text" id="username-input" placeholder="e.g. Sagar" />
       </div>
       <div class="input-group">
         <label>Room Code (Create or Join)</label>
-        <input type="text" id="room-input" placeholder="e.g. SB2026" style="text-transform: uppercase;" />
+        <input type="text" id="room-input" placeholder="e.g. RM7143" style="text-transform: uppercase;" />
+      </div>
+      <div class="input-group">
+        <label>Gemini API Key (Optional - ekjon dilei hobe)</label>
+        <input type="password" id="auth-api-key" placeholder="AIzaSy..." />
       </div>
       <div class="btn-row">
         <button class="btn btn-secondary" onclick="createRoom()">Create New</button>
@@ -159,11 +170,12 @@
     <div class="header-left">
       <div class="avatar" id="room-avatar">R</div>
       <div class="room-info">
-        <h3>
-          <span id="display-room">ROOM</span>
+        <div class="room-title-row">
+          <h3 id="display-room">ROOM</h3>
           <span id="ai-badge" class="ai-badge">AI OFF</span>
-        </h3>
-        <div id="typing-status">Say "Hy AI" to activate Gemini</div>
+        </div>
+        <div id="presence-info" class="presence-bar">Connecting...</div>
+        <div id="typing-status"></div>
       </div>
     </div>
     <div class="header-actions">
@@ -182,7 +194,7 @@
   <footer>
     <input type="file" id="photo-input" accept="image/*" hidden onchange="handlePhotoUpload(event)" />
     <button class="icon-btn" onclick="document.getElementById('photo-input').click()">📷</button>
-    <input type="text" id="msg-input" placeholder="Message (type 'Hy AI' or 'Bye AI')..." oninput="handleTyping()" onkeydown="if(event.key==='Enter') sendText()" />
+    <input type="text" id="msg-input" placeholder="Message ('Hy AI' / 'Bye AI')..." oninput="handleTyping()" onkeydown="if(event.key==='Enter') sendText()" />
     <button class="circle-btn" id="mic-btn" onclick="toggleRecording()">🎤</button>
     <button class="circle-btn" onclick="sendText()">➤</button>
   </footer>
@@ -192,26 +204,24 @@
     <div class="modal-box">
       <h3>⚙️ Gemini AI Settings</h3>
       <p class="hint">
-        Free Gemini API Key ekhane dile Room-er duijoner jonnoi AI kaj korbe! ("Hy AI" bolle active hobe, "Bye AI" bolle bondho hobe).
+        AI Studio theke API Key copy kore paste kor. Room-er jekono ekjon dile duijoner jonno sync hobe. ("Hy AI" = On, "Bye AI" = Off)
       </p>
       <div class="input-group">
         <label>Gemini API Key (AIzaSy...)</label>
-        <input type="password" id="api-key-input" placeholder="Paste Gemini Free API Key" />
+        <input type="password" id="api-key-input" placeholder="Paste AIzaSy... key" />
       </div>
       <div class="btn-row">
         <button class="btn btn-secondary" onclick="closeSettings()">Close</button>
         <button class="btn btn-primary" onclick="saveApiKey()">Save Key</button>
       </div>
-      <button class="btn btn-secondary" style="width:100%; margin-top:10px; color:#f87171;" onclick="clearLocalBackup()">Clear Local Chat Cache</button>
+      <button class="btn btn-secondary" style="width:100%; margin-top:10px; color:#f87171;" onclick="clearLocalBackup()">Clear Local Cache</button>
     </div>
   </div>
 
-  <!-- Firebase SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, set, onChildAdded, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, push, set, update, onChildAdded, onChildChanged, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // Connected directly to your Firebase RTDB: free-call-ce4cd
     const firebaseConfig = {
       databaseURL: "https://free-call-ce4cd-default-rtdb.asia-southeast1.firebasedatabase.app/",
       projectId: "free-call-ce4cd"
@@ -220,23 +230,25 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // State Variables
     let currentUser = localStorage.getItem("chat_user") || "";
     let currentRoom = localStorage.getItem("chat_room") || "";
+    let sharedApiKey = (localStorage.getItem("gemini_api_key") || "").trim();
     let aiActive = false;
-    let sharedApiKey = localStorage.getItem("gemini_api_key") || "";
     let replyContext = null;
     let typingTimeout = null;
     let chatHistory = [];
-    let renderedIds = new Set();
+    let messagesMap = new Map();
+    let roomUsers = {};
 
-    // Request Notification Permission immediately
     if ("Notification" in window && Notification.permission !== "granted") {
       Notification.requestPermission();
     }
 
-    // Auto-Login if saved in LocalStorage
     window.addEventListener("DOMContentLoaded", () => {
+      if (sharedApiKey) {
+        document.getElementById("auth-api-key").value = sharedApiKey;
+        document.getElementById("api-key-input").value = sharedApiKey;
+      }
       if (currentUser && currentRoom) {
         document.getElementById("username-input").value = currentUser;
         document.getElementById("room-input").value = currentRoom;
@@ -253,7 +265,12 @@
     window.joinRoom = () => {
       const name = document.getElementById("username-input").value.trim();
       const room = document.getElementById("room-input").value.trim().toUpperCase();
+      const enteredKey = document.getElementById("auth-api-key").value.trim();
       if (!name || !room) return alert("Nam ar Room Code duitoi dao bhai!");
+      if (enteredKey) {
+        sharedApiKey = enteredKey;
+        localStorage.setItem("gemini_api_key", sharedApiKey);
+      }
       currentUser = name;
       currentRoom = room;
       localStorage.setItem("chat_user", currentUser);
@@ -261,19 +278,90 @@
       enterChatRoom();
     };
 
-    window.logoutRoom = () => {
+    window.logoutRoom = async () => {
+      if (currentRoom && currentUser) {
+        await set(ref(db, `rooms/${currentRoom}/users/${currentUser}`), {
+          online: false,
+          lastSeen: Date.now()
+        });
+      }
       localStorage.removeItem("chat_room");
       location.reload();
     };
+
+    function formatLastSeen(ts) {
+      if (!ts) return "offline";
+      const diffMin = Math.floor((Date.now() - ts) / 60000);
+      if (diffMin < 1) return "just now";
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const hrs = Math.floor(diffMin / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return new Date(ts).toLocaleDateString();
+    }
+
+    function renderPresenceHeader() {
+      const others = Object.entries(roomUsers).filter(([u]) => u !== currentUser);
+      const el = document.getElementById("presence-info");
+      if (others.length === 0) {
+        el.innerHTML = `<span class="offline-dot">Waiting for partner to join...</span>`;
+        return;
+      }
+      const parts = others.map(([u, info]) => {
+        if (info && info.online) {
+          return `<span class="online-dot">● ${u} (Online)</span>`;
+        }
+        return `<span class="offline-dot">○ ${u} (Offline · ${formatLastSeen(info?.lastSeen)})</span>`;
+      });
+      el.innerHTML = parts.join("  |  ");
+    }
+
+    function markVisibleMessagesSeen() {
+      if (!currentRoom || !currentUser || document.hidden) return;
+      messagesMap.forEach((msg, id) => {
+        if (msg.sender !== currentUser && msg.sender !== "Gemini AI") {
+          if (!msg.seenBy || !msg.seenBy[currentUser]) {
+            update(ref(db, `rooms/${currentRoom}/messages/${id}/seenBy`), {
+              [currentUser]: Date.now()
+            });
+          }
+        }
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!currentRoom || !currentUser) return;
+      const isOnline = !document.hidden;
+      set(ref(db, `rooms/${currentRoom}/users/${currentUser}`), {
+        online: isOnline,
+        lastSeen: Date.now()
+      });
+      if (isOnline) markVisibleMessagesSeen();
+    });
 
     function enterChatRoom() {
       document.getElementById("auth-screen").style.display = "none";
       document.getElementById("display-room").innerText = currentRoom;
       document.getElementById("room-avatar").innerText = currentRoom[0];
 
-      // Load LocalStorage cached messages first
+      // Presence & Disconnect handler
+      const userStatusRef = ref(db, `rooms/${currentRoom}/users/${currentUser}`);
+      set(userStatusRef, { online: true, lastSeen: Date.now() });
+      onDisconnect(userStatusRef).set({ online: false, lastSeen: Date.now() });
+
+      // Sync shared API key if already saved locally
+      if (sharedApiKey) {
+        set(ref(db, `rooms/${currentRoom}/apiKey`), sharedApiKey);
+      }
+
+      // Listen to all users in room
+      onValue(ref(db, `rooms/${currentRoom}/users`), (snap) => {
+        roomUsers = snap.val() || {};
+        renderPresenceHeader();
+      });
+
+      // Load local cache first
       const cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
-      cached.forEach(m => renderMessage(m, false));
+      cached.forEach(m => upsertMessage(m, false));
 
       // Listen for AI Active State
       onValue(ref(db, `rooms/${currentRoom}/aiActive`), (snap) => {
@@ -285,10 +373,12 @@
 
       // Listen for Shared Gemini API Key
       onValue(ref(db, `rooms/${currentRoom}/apiKey`), (snap) => {
-        if (snap.val()) {
-          sharedApiKey = snap.val();
+        const val = (snap.val() || "").trim();
+        if (val) {
+          sharedApiKey = val;
           localStorage.setItem("gemini_api_key", sharedApiKey);
           document.getElementById("api-key-input").value = sharedApiKey;
+          document.getElementById("auth-api-key").value = sharedApiKey;
         }
       });
 
@@ -297,44 +387,43 @@
         const data = snap.val() || {};
         const typers = Object.keys(data).filter(u => u !== currentUser && data[u]);
         const statusEl = document.getElementById("typing-status");
-        if (typers.length > 0) {
-          statusEl.innerText = `${typers.join(", ")} typing...`;
-        } else {
-          statusEl.innerText = aiActive ? "Gemini AI is listening..." : "Say 'Hy AI' to wake Gemini";
-        }
+        statusEl.innerText = typers.length > 0 ? `${typers.join(", ")} is typing...` : "";
       });
 
-      // Listen for New Messages
-      onChildAdded(ref(db, `rooms/${currentRoom}/messages`), (snap) => {
-        const msg = { id: snap.key, ...snap.val() };
-        renderMessage(msg, true);
+      // Listen for New & Updated Messages (for blue double tick)
+      const msgsRef = ref(db, `rooms/${currentRoom}/messages`);
+      onChildAdded(msgsRef, (snap) => {
+        upsertMessage({ id: snap.key, ...snap.val() }, true);
+        markVisibleMessagesSeen();
+      });
+      onChildChanged(msgsRef, (snap) => {
+        upsertMessage({ id: snap.key, ...snap.val() }, false);
       });
     }
 
     function saveMessageToLocal(msg) {
       let cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
-      if (!cached.some(m => m.id === msg.id)) {
-        cached.push(msg);
-        if (cached.length > 100) cached.shift();
-        localStorage.setItem(`msgs_${currentRoom}`, JSON.stringify(cached));
-      }
+      const idx = cached.findIndex(m => m.id === msg.id);
+      if (idx >= 0) cached[idx] = msg;
+      else cached.push(msg);
+      if (cached.length > 120) cached = cached.slice(-120);
+      localStorage.setItem(`msgs_${currentRoom}`, JSON.stringify(cached));
     }
 
-    function renderMessage(msg, isLive) {
-      if (renderedIds.has(msg.id)) return;
-      renderedIds.add(msg.id);
-      chatHistory.push(msg);
-      saveMessageToLocal(msg);
+    function getTickHtml(msg) {
+      if (msg.sender !== currentUser) return "";
+      const seenUsers = Object.keys(msg.seenBy || {}).filter(u => u !== currentUser);
+      if (seenUsers.length > 0) {
+        return `<span class="tick seen" title="Seen by ${seenUsers.join(", ")}">✓✓</span>`;
+      }
+      return `<span class="tick">✓✓</span>`;
+    }
 
-      const box = document.getElementById("chat-box");
-      const div = document.createElement("div");
-      const isMe = msg.sender === currentUser;
+    function buildMsgInnerHtml(msg) {
       const isAI = msg.sender === "Gemini AI";
-      div.className = `msg ${isAI ? "ai" : isMe ? "out" : "in"}`;
-
-      let html = `<div class="msg-sender">${isAI ? "✨ Gemini AI" : msg.sender}</div>`;
+      let html = `<div class="msg-sender">${isAI ? "✨ Gemini AI" : escapeHtml(msg.sender)}</div>`;
       if (msg.replyTo) {
-        html += `<div class="reply-quote"><b>${msg.replyTo.sender}:</b> ${msg.replyTo.text}</div>`;
+        html += `<div class="reply-quote"><b>${escapeHtml(msg.replyTo.sender)}:</b> ${escapeHtml(msg.replyTo.text)}</div>`;
       }
       if (msg.type === "image") {
         html += `<img src="${msg.media}" class="msg-img" />`;
@@ -344,24 +433,49 @@
       if (msg.text) {
         html += `<div>${escapeHtml(msg.text)}</div>`;
       }
+      const replyPayload = encodeURIComponent(JSON.stringify({
+        sender: msg.sender,
+        text: msg.text || "[" + msg.type + "]"
+      }));
       html += `
         <div class="msg-meta">
           <span>${msg.time || ""}</span>
-          <span class="reply-trigger" onclick='setReply(${JSON.stringify({sender: msg.sender, text: msg.text || "["+msg.type+"]"})})'>↩</span>
+          ${getTickHtml(msg)}
+          <span class="reply-trigger" onclick="setReplyEncoded('${replyPayload}')">↩</span>
         </div>`;
+      return html;
+    }
 
-      div.innerHTML = html;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+    function upsertMessage(msg, isLive) {
+      const existed = messagesMap.has(msg.id);
+      messagesMap.set(msg.id, msg);
+      chatHistory = Array.from(messagesMap.values());
+      saveMessageToLocal(msg);
 
-      if (isLive && !isMe && (document.hidden || !document.hasFocus())) {
+      const box = document.getElementById("chat-box");
+      let div = document.getElementById(`msg-${msg.id}`);
+      const isMe = msg.sender === currentUser;
+      const isAI = msg.sender === "Gemini AI";
+
+      if (!div) {
+        div = document.createElement("div");
+        div.id = `msg-${msg.id}`;
+        div.className = `msg ${isAI ? "ai" : isMe ? "out" : "in"}`;
+        div.innerHTML = buildMsgInnerHtml(msg);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      } else {
+        div.innerHTML = buildMsgInnerHtml(msg);
+      }
+
+      if (!existed && isLive && !isMe && (document.hidden || !document.hasFocus())) {
         triggerNotification(msg.sender, msg.text || `Sent a ${msg.type}`);
       }
     }
 
     function triggerNotification(title, body) {
       if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(title, { body, icon: "https://cdn-icons-png.flaticon.com/512/134/134914.png" });
+        new Notification(title, { body });
       }
     }
 
@@ -370,13 +484,14 @@
       clearTimeout(typingTimeout);
       typingTimeout = setTimeout(() => {
         set(ref(db, `rooms/${currentRoom}/typing/${currentUser}`), false);
-      }, 1800);
+      }, 1600);
     };
 
-    window.setReply = (ctx) => {
+    window.setReplyEncoded = (encoded) => {
+      const ctx = JSON.parse(decodeURIComponent(encoded));
       replyContext = ctx;
       document.getElementById("reply-bar").style.display = "flex";
-      document.getElementById("reply-bar-text").innerText = `Replying to ${ctx.sender}: ${ctx.text.slice(0, 40)}`;
+      document.getElementById("reply-bar-text").innerText = `Replying to ${ctx.sender}: ${ctx.text.slice(0, 45)}`;
       document.getElementById("msg-input").focus();
     };
 
@@ -397,16 +512,16 @@
         type: "text",
         text,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        replyTo: replyContext
+        replyTo: replyContext,
+        seenBy: {}
       };
       cancelReply();
       await push(ref(db, `rooms/${currentRoom}/messages`), msgObj);
 
-      // Check AI Triggers ("Hy AI" / "Bye AI")
       const lower = text.toLowerCase();
       if (lower.includes("hy ai") || lower.includes("hi ai") || lower.includes("hey ai")) {
         await set(ref(db, `rooms/${currentRoom}/aiActive`), true);
-        await askGeminiAI(`User ${currentUser} just activated you by saying "${text}". Greet both users briefly and ask how you can help or analyze their chat!`);
+        await askGeminiAI(`User ${currentUser} activated you saying: "${text}". Greet both users briefly and say you can answer questions or analyze their chat.`);
         return;
       }
       if (lower.includes("bye ai")) {
@@ -414,7 +529,7 @@
         await push(ref(db, `rooms/${currentRoom}/messages`), {
           sender: "Gemini AI",
           type: "text",
-          text: "Bye! 👋 Ami ekhon sleep mode-e gelam. Abar dorkar hole 'Hy AI' bolo!",
+          text: "Bye! 👋 Ami ekhon off hoye gelam. Abar dorkar hole 'Hy AI' bolo!",
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         return;
@@ -425,49 +540,67 @@
       }
     };
 
+    async function callGeminiWithFallback(apiKey, promptText) {
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+      let lastError = "";
+      for (const model of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: promptText }] }]
+              })
+            }
+          );
+          const data = await res.json();
+          if (res.ok) {
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return { ok: true, text };
+          }
+          lastError = data?.error?.message || `HTTP ${res.status}`;
+        } catch (e) {
+          lastError = e.message || "Network error";
+        }
+      }
+      return { ok: false, error: lastError };
+    }
+
     async function askGeminiAI(latestPrompt) {
-      if (!sharedApiKey) {
+      const keyToUse = (sharedApiKey || localStorage.getItem("gemini_api_key") || "").trim();
+      if (!keyToUse) {
         await push(ref(db, `rooms/${currentRoom}/messages`), {
           sender: "Gemini AI",
           type: "text",
-          text: "⚠️ Gemini API Key set kora nei! Upore ⚙️ Settings-e giye jekono ekjon free Gemini API Key dao.",
+          text: "⚠️ Gemini API Key set kora nei! Upore ⚙️ Settings-e giye API Key dao.",
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         return;
       }
 
-      const recentChat = chatHistory.slice(-25).map(m => `${m.sender}: ${m.text || "["+m.type+"]"}`).join("\n");
-      const systemInstruction = `You are a smart, neutral, friendly AI assistant inside a 2-person private chat room.
-You can see messages from both users.
-Rules:
-1. Answer questions from either user clearly and concisely in Bengali/Benglish or English (matching their language).
-2. If they ask "amader moddhe ke vul bolche" or ask you to judge/analyze who is right or wrong, carefully read the chat history above, fact-check objectively, and state clearly and fairly who is right and why—without taking unfair sides.
-3. Keep answers crisp and conversational.`;
+      const recentChat = chatHistory.slice(-25).map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`).join("\n");
+      const fullPrompt = `You are a helpful, neutral AI assistant inside a private chat room with multiple users.
+Read the recent chat history carefully.
+1. Answer questions from any user clearly and concisely.
+2. If anyone asks who is right or wrong ("ke vul bolche" / "ke sotti"), analyze the chat history objectively and state fairly who is right/wrong and why.
+3. Reply in Bengali (Latin/Benglish) or English matching the user's style.
 
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${sharedApiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{
-              parts: [{ text: `${systemInstruction}\n\n--- RECENT CHAT HISTORY ---\n${recentChat}\n\nLatest trigger from ${currentUser}: ${latestPrompt}` }]
-            }]
-          })
-        });
-        const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, AI response dite parlam na. API key check koro.";
-        await push(ref(db, `rooms/${currentRoom}/messages`), {
-          sender: "Gemini AI",
-          type: "text",
-          text: reply,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
-      } catch (err) {
-        console.error(err);
-      }
+--- RECENT CHAT ---
+${recentChat}
+
+Latest message from ${currentUser}: ${latestPrompt}`;
+
+      const result = await callGeminiWithFallback(keyToUse, fullPrompt);
+      await push(ref(db, `rooms/${currentRoom}/messages`), {
+        sender: "Gemini AI",
+        type: "text",
+        text: result.ok ? result.text : `⚠️ Gemini Error: ${result.error}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
     }
 
-    // Photo Upload (Compressed Base64)
     window.handlePhotoUpload = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -486,7 +619,8 @@ Rules:
             type: "image",
             media: compressed,
             text: "",
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            seenBy: {}
           });
         };
         img.src = event.target.result;
@@ -494,7 +628,6 @@ Rules:
       reader.readAsDataURL(file);
     };
 
-    // Voice Recording
     let mediaRecorder;
     let audioChunks = [];
     window.toggleRecording = async () => {
@@ -514,7 +647,8 @@ Rules:
                 type: "audio",
                 media: reader.result,
                 text: "",
-                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                seenBy: {}
               });
             };
             reader.readAsDataURL(blob);
@@ -531,9 +665,8 @@ Rules:
       }
     };
 
-    // Settings Modal Controls
     window.openSettings = () => {
-      document.getElementById("api-key-input").value = sharedApiKey;
+      document.getElementById("api-key-input").value = sharedApiKey || localStorage.getItem("gemini_api_key") || "";
       document.getElementById("settings-modal").style.display = "flex";
     };
     window.closeSettings = () => document.getElementById("settings-modal").style.display = "none";
@@ -542,10 +675,11 @@ Rules:
       if (!key) return alert("Valid Gemini API Key dao!");
       sharedApiKey = key;
       localStorage.setItem("gemini_api_key", key);
+      document.getElementById("auth-api-key").value = key;
       if (currentRoom) {
         await set(ref(db, `rooms/${currentRoom}/apiKey`), key);
       }
-      alert("API Key saved & synced with your room partner!");
+      alert("API Key saved & synced!");
       closeSettings();
     };
     window.clearLocalBackup = () => {
@@ -554,7 +688,7 @@ Rules:
     };
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
   </script>
 </body>
