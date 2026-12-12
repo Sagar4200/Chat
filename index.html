@@ -60,18 +60,18 @@
     }
     .room-info { min-width: 0; flex: 1; }
     .room-title-row { display: flex; align-items: center; gap: 6px; }
-    .room-title-row h3 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room-title-row h3 { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ai-badge {
       font-size: 10px; padding: 2px 7px; border-radius: 12px; font-weight: bold;
       background: #374151; color: #9ca3af; flex-shrink: 0;
     }
     .ai-badge.active { background: #10b981; color: #06281e; }
-    .presence-bar {
-      font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+    .sub-status {
+      font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
     }
-    .online-dot { color: #22c55e; font-weight: 600; }
-    .offline-dot { color: #94a3b8; }
-    #typing-status { font-size: 11.5px; color: var(--accent); min-height: 14px; }
+    .status-online { color: #22c55e; font-weight: 600; }
+    .status-typing { color: var(--accent); font-weight: 600; }
+    .status-offline { color: #94a3b8; }
     .header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 5px; border-radius: 50%; }
     .icon-btn:active { background: rgba(255,255,255,0.08); }
@@ -91,7 +91,7 @@
     .msg.in { align-self: flex-start; background: var(--msg-in); border-top-left-radius: 2px; }
     .msg.ai {
       align-self: center; max-width: 92%; background: var(--msg-ai);
-      border: 1px solid #38bdf8; color: #e0f2fe;
+      border: 1px solid #38bdf8; color: #e0f2fe; white-space: pre-line;
     }
     .msg.deleted-msg { font-style: italic; color: var(--text-muted); }
     .msg-sender { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 3px; }
@@ -141,7 +141,6 @@
       padding: 22px; border-radius: 16px; border: 1px solid var(--border);
     }
     .modal-box h3 { margin-bottom: 12px; color: var(--accent); font-size: 18px; }
-    .hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45; }
     .action-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .action-item {
       background: #2a3942; color: var(--text-main); border: none; padding: 12px 14px;
@@ -194,7 +193,7 @@
 </head>
 <body>
 
-  <!-- Login / Room Screen (Manual Room ID, Max 2 Users) -->
+  <!-- Login / Room Screen (Manual Room ID, Max 2 Users, Same Name+Room Re-entry) -->
   <div id="auth-screen">
     <div class="auth-card">
       <h2>AI Duo Chat</h2>
@@ -205,7 +204,7 @@
       </div>
       <div class="input-group">
         <label>Manual Room ID (Nije theke boso)</label>
-        <input type="text" id="room-input" placeholder="e.g. SAGAR123" style="text-transform: uppercase;" />
+        <input type="text" id="room-input" placeholder="e.g. 4321" style="text-transform: uppercase;" />
       </div>
       <div class="input-group">
         <label>Gemini API Key (Optional - ekjon dilei hobe)</label>
@@ -215,18 +214,17 @@
     </div>
   </div>
 
-  <!-- Main Chat Header -->
+  <!-- Main Chat Header (Shows Partner Name + Typing/Online/Last Seen below) -->
   <header>
     <div class="header-left" onclick="openRoomInfo()">
       <img id="header-avatar-img" class="avatar" style="display:none;" alt="Avatar" />
-      <div id="header-avatar-txt" class="avatar">R</div>
+      <div id="header-avatar-txt" class="avatar">P</div>
       <div class="room-info">
         <div class="room-title-row">
-          <h3 id="display-room">ROOM</h3>
+          <h3 id="display-partner-name">Waiting for Partner</h3>
           <span id="ai-badge" class="ai-badge">AI OFF</span>
         </div>
-        <div id="presence-info" class="presence-bar">Connecting...</div>
-        <div id="typing-status"></div>
+        <div id="partner-status-line" class="sub-status">Connecting...</div>
       </div>
     </div>
     <div class="header-actions">
@@ -262,8 +260,8 @@
     </div>
     <div class="wa-hero">
       <img id="info-partner-img" class="wa-big-avatar" style="display:none;" alt="Partner" />
-      <div id="info-partner-txt" class="wa-big-avatar">R</div>
-      <h2 id="info-room-title" style="font-size:20px; margin-bottom:4px;">ROOM</h2>
+      <div id="info-partner-txt" class="wa-big-avatar">P</div>
+      <h2 id="info-partner-title" style="font-size:20px; margin-bottom:4px;">Partner</h2>
       <div id="info-members-status" style="font-size:13px; color:var(--text-muted);"></div>
     </div>
     <div class="wa-section">
@@ -384,6 +382,7 @@
     let chatHistory = [];
     let messagesMap = new Map();
     let roomUsers = {};
+    let typingMap = {};
 
     if ("Notification" in window && notifEnabled && Notification.permission !== "granted") {
       Notification.requestPermission();
@@ -406,6 +405,12 @@
       return encodeURIComponent(String(name || "").trim().toLowerCase().replace(/[.#$/[\]]/g, "_"));
     }
 
+    function getPartnerEntry() {
+      const myK = userKey(currentUser);
+      const others = Object.entries(roomUsers).filter(([k]) => k !== myK);
+      return others[0] || null;
+    }
+
     window.enterManualRoom = async () => {
       const name = document.getElementById("username-input").value.trim();
       const room = document.getElementById("room-input").value.trim().toUpperCase();
@@ -415,15 +420,15 @@
         return alert("Nijer nam ar manual Room ID duitoi dite hobe bhai!");
       }
 
-      // Check room capacity (max 2 users; same name allowed for multi-device sync)
       const snap = await new Promise((resolve) => {
         onValue(ref(db, `rooms/${room}/users`), resolve, { onlyOnce: true });
       });
       const existingUsers = snap.val() || {};
-      const myKey = userKey(name);
-      const otherActiveOrKnown = Object.keys(existingUsers).filter(k => k !== myKey);
+      const myK = userKey(name);
 
-      if (!existingUsers[myKey] && otherActiveOrKnown.length >= 2) {
+      // Allow same name + same room re-entry across devices; block 3rd distinct user
+      const otherUsers = Object.keys(existingUsers).filter(k => k !== myK);
+      if (!existingUsers[myK] && otherUsers.length >= 2) {
         return alert("Ei room-e already 2 jon ache! Ekta room-e max 2 jon dhukte parbe.");
       }
 
@@ -468,38 +473,40 @@
       return new Date(ts).toLocaleDateString();
     }
 
-    function updateHeaderAvatar() {
-      const others = Object.entries(roomUsers).filter(([k]) => k !== userKey(currentUser));
-      const partner = others[0]?.[1];
+    function renderPartnerHeader() {
+      const partnerEntry = getPartnerEntry();
+      const partnerKey = partnerEntry ? partnerEntry[0] : "";
+      const partnerInfo = partnerEntry ? partnerEntry[1] : null;
+      const partnerName = partnerInfo?.name || "Waiting for Partner";
+
+      document.getElementById("display-partner-name").innerText = partnerName;
+
       const imgEl = document.getElementById("header-avatar-img");
       const txtEl = document.getElementById("header-avatar-txt");
-      if (partner && partner.photo) {
-        imgEl.src = partner.photo;
+      if (partnerInfo && partnerInfo.photo) {
+        imgEl.src = partnerInfo.photo;
         imgEl.style.display = "block";
         txtEl.style.display = "none";
       } else {
         imgEl.style.display = "none";
         txtEl.style.display = "flex";
-        txtEl.innerText = (partner?.name || currentRoom || "R")[0].toUpperCase();
+        txtEl.innerText = (partnerInfo?.name || "P")[0].toUpperCase();
       }
-    }
 
-    function renderPresenceHeader() {
-      updateHeaderAvatar();
-      const others = Object.entries(roomUsers).filter(([k]) => k !== userKey(currentUser));
-      const el = document.getElementById("presence-info");
-      if (others.length === 0) {
-        el.innerHTML = `<span class="offline-dot">Waiting for 2nd user...</span>`;
+      const statusEl = document.getElementById("partner-status-line");
+      if (!partnerInfo) {
+        statusEl.innerHTML = `<span class="status-offline">Room #${escapeHtml(currentRoom)} · Partner joining...</span>`;
         return;
       }
-      const parts = others.map(([, info]) => {
-        const displayName = info?.name || "Partner";
-        if (info && info.online) {
-          return `<span class="online-dot">● ${escapeHtml(displayName)} (Online)</span>`;
-        }
-        return `<span class="offline-dot">○ ${escapeHtml(displayName)} (${formatLastSeen(info?.lastSeen)})</span>`;
-      });
-      el.innerHTML = parts.join(" · ");
+
+      const isPartnerTyping = !!(partnerKey && typingMap[partnerKey] && typingMap[partnerKey].typing);
+      if (isPartnerTyping) {
+        statusEl.innerHTML = `<span class="status-typing">typing...</span>`;
+      } else if (partnerInfo.online) {
+        statusEl.innerHTML = `<span class="status-online">Online</span>`;
+      } else {
+        statusEl.innerHTML = `<span class="status-offline">Last seen ${formatLastSeen(partnerInfo.lastSeen)}</span>`;
+      }
     }
 
     function markVisibleMessagesSeen() {
@@ -531,12 +538,10 @@
 
     function startSession() {
       document.getElementById("auth-screen").style.display = "none";
-      document.getElementById("display-room").innerText = currentRoom;
 
       const myK = userKey(currentUser);
       const userStatusRef = ref(db, `rooms/${currentRoom}/users/${myK}`);
 
-      // Sync saved profile if another device already set it under same name+room
       onValue(userStatusRef, (snap) => {
         const val = snap.val();
         if (val && val.photo && !userPhoto) {
@@ -559,7 +564,7 @@
 
       onValue(ref(db, `rooms/${currentRoom}/users`), (snap) => {
         roomUsers = snap.val() || {};
-        renderPresenceHeader();
+        renderPartnerHeader();
       });
 
       const cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
@@ -584,11 +589,8 @@
       });
 
       onValue(ref(db, `rooms/${currentRoom}/typing`), (snap) => {
-        const data = snap.val() || {};
-        const typers = Object.entries(data)
-          .filter(([k, info]) => k !== myK && info && info.typing)
-          .map(([, info]) => info.name || "Partner");
-        document.getElementById("typing-status").innerText = typers.length > 0 ? `${typers.join(", ")} typing...` : "";
+        typingMap = snap.val() || {};
+        renderPartnerHeader();
       });
 
       const msgsRef = ref(db, `rooms/${currentRoom}/messages`);
@@ -699,7 +701,6 @@
           clearTimeout(pressTimer);
           return;
         }
-        // Left-to-right swipe to reply
         if (dx > 18) {
           swiping = true;
           clearTimeout(pressTimer);
@@ -708,7 +709,7 @@
         }
       }, { passive: true });
 
-      bubble.addEventListener("touchend", (e) => {
+      bubble.addEventListener("touchend", () => {
         clearTimeout(pressTimer);
         const currentTransform = bubble.style.transform || "";
         const match = currentTransform.match(/translateX\((\d+)px\)/);
@@ -787,7 +788,7 @@
           name: currentUser,
           typing: false
         });
-      }, 1500);
+      }, 1400);
     };
 
     function triggerReplyTo(msg) {
@@ -805,7 +806,6 @@
       document.getElementById("reply-bar").style.display = "none";
     };
 
-    /* Long-Press Menu Actions */
     window.closeMsgMenu = () => {
       document.getElementById("msg-menu-modal").style.display = "none";
     };
@@ -859,7 +859,6 @@
       });
     };
 
-    /* Photo Viewer & Download */
     window.openPhotoViewer = (msgId) => {
       const msg = messagesMap.get(msgId);
       if (!msg || !msg.media) return;
@@ -883,7 +882,6 @@
       document.body.removeChild(a);
     };
 
-    /* Send Text + AI Triggers */
     window.sendText = async () => {
       const input = document.getElementById("msg-input");
       const text = input.value.trim();
@@ -913,7 +911,7 @@
       const lower = text.toLowerCase();
       if (lower.includes("hy ai") || lower.includes("hi ai") || lower.includes("hey ai")) {
         await set(ref(db, `rooms/${currentRoom}/aiActive`), true);
-        await askGeminiAI(`User ${currentUser} activated you saying: "${text}". Greet both users briefly and say you can answer questions or analyze their chat.`);
+        await askGeminiAI(`User ${currentUser} just said "${text}". Jump into the conversation naturally like a close, calm friend who can see both people's chat, answer questions, and help sort out any misunderstanding or argument.`);
         return;
       }
       if (lower.includes("bye ai")) {
@@ -922,7 +920,7 @@
           sender: "Gemini AI",
           senderKey: "gemini_ai",
           type: "text",
-          text: "Bye! 👋 Ami ekhon off hoye gelam. Abar dorkar hole 'Hy AI' bolo!",
+          text: "Thik ache, ami ekhon off thakchi. Kono kotha bojhar ba jhamela mitanor dorkar hole 'Hy AI' bolis!",
           sentAt: Date.now(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           seenBy: {},
@@ -1012,17 +1010,18 @@
 
       const recentChat = chatHistory
         .filter(m => !m.deletedForEveryone)
-        .slice(-25)
+        .slice(-30)
         .map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`)
         .join("\n");
 
-      const fullPrompt = `You are a helpful, neutral AI assistant inside a 2-person private chat room.
-Read the recent chat history carefully.
-1. Answer questions from either user clearly and concisely.
-2. If anyone asks who is right or wrong ("ke vul bolche" / "ke sotti"), analyze the chat history objectively and state fairly who is right/wrong and why.
-3. Reply in Bengali (Latin/Benglish) or English matching the user's style.
+      const fullPrompt = `You are a natural, warm, empathetic, and clear-headed conversational mediator inside a private chat between two people.
+Speak naturally like a real, grounded friend in Benglish (Bangla written in English letters) or Bangla/English matching how they talk. Avoid robotic headings or stiff lecture tone.
+How to behave:
+- Read the conversation between both people carefully.
+- When there is a fight, tension, or misunderstanding ("jhamela", "vul bojhavuli", "ke vul", "bojhao") or when someone asks you to explain/sort things out: gently unpack what each person meant, point out where communication slipped or who missed what without humiliating either side, and help them understand each other calmly.
+- For general questions or normal chat: reply naturally, concisely, and conversationally.
 
---- RECENT CHAT ---
+--- RECENT CONVERSATION ---
 ${recentChat}
 
 Latest message from ${currentUser}: ${latestPrompt}`;
@@ -1041,7 +1040,6 @@ Latest message from ${currentUser}: ${latestPrompt}`;
       });
     }
 
-    /* Photo & Voice Upload */
     window.handlePhotoUpload = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1116,25 +1114,26 @@ Latest message from ${currentUser}: ${latestPrompt}`;
       }
     };
 
-    /* Room Info Screen */
     window.openRoomInfo = () => {
-      document.getElementById("info-room-title").innerText = currentRoom;
+      const partnerEntry = getPartnerEntry();
+      const partnerInfo = partnerEntry ? partnerEntry[1] : null;
+      const partnerName = partnerInfo?.name || "Waiting for Partner";
+
+      document.getElementById("info-partner-title").innerText = partnerName;
       document.getElementById("info-room-id").innerText = currentRoom;
       document.getElementById("info-ai-state").innerText = aiActive ? "ACTIVE" : "OFF";
-      document.getElementById("info-members-status").innerHTML = document.getElementById("presence-info").innerHTML;
+      document.getElementById("info-members-status").innerHTML = document.getElementById("partner-status-line").innerHTML;
 
-      const others = Object.entries(roomUsers).filter(([k]) => k !== userKey(currentUser));
-      const partner = others[0]?.[1];
       const pImg = document.getElementById("info-partner-img");
       const pTxt = document.getElementById("info-partner-txt");
-      if (partner && partner.photo) {
-        pImg.src = partner.photo;
+      if (partnerInfo && partnerInfo.photo) {
+        pImg.src = partnerInfo.photo;
         pImg.style.display = "block";
         pTxt.style.display = "none";
       } else {
         pImg.style.display = "none";
         pTxt.style.display = "flex";
-        pTxt.innerText = (partner?.name || currentRoom || "R")[0].toUpperCase();
+        pTxt.innerText = partnerName[0].toUpperCase();
       }
 
       const grid = document.getElementById("info-media-grid");
@@ -1150,7 +1149,6 @@ Latest message from ${currentUser}: ${latestPrompt}`;
       document.getElementById("room-info-screen").style.display = "none";
     };
 
-    /* Profile Modal */
     let draftPhoto = "";
     function refreshProfilePreview() {
       const src = draftPhoto || userPhoto;
@@ -1219,11 +1217,10 @@ Latest message from ${currentUser}: ${latestPrompt}`;
           lastSeen: Date.now()
         });
       }
-      renderPresenceHeader();
+      renderPartnerHeader();
       closeProfileModal();
     };
 
-    /* Settings Modal */
     window.openSettingsModal = () => {
       document.getElementById("api-key-input").value = sharedApiKey || localStorage.getItem("gemini_api_key") || "";
       document.getElementById("notif-toggle").checked = notifEnabled;
