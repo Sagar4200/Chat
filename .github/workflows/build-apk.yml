@@ -9,8 +9,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /home/runner/android-sdk
+      ANDROID_HOME: /home/runner/android-sdk
 
     steps:
       - name: Checkout Repository
@@ -27,28 +27,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Ensure Android SDK & Build Tools
+      - name: Install Android SDK in User Directory
         run: |
           set -e
-          SDK_DIR="$ANDROID_HOME"
-          mkdir -p "$SDK_DIR/cmdline-tools"
-
-          SDKMANAGER_BIN=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1 || true)
-
-          if [ -z "$SDKMANAGER_BIN" ]; then
-            echo "Downloading Android command-line tools..."
-            curl -sSL -o /tmp/cmdlinetools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-            unzip -q /tmp/cmdlinetools.zip -d /tmp/cmdlinetools
-            mkdir -p "$SDK_DIR/cmdline-tools/latest"
-            mv /tmp/cmdlinetools/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
-            SDKMANAGER_BIN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          fi
-
-          chmod +x "$SDKMANAGER_BIN"
-          export PATH="$(dirname "$SDKMANAGER_BIN"):$SDK_DIR/platform-tools:$PATH"
-
-          yes | "$SDKMANAGER_BIN" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER_BIN" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          SDK_DIR="$HOME/android-sdk"
+          mkdir -p "$SDK_DIR/cmdline-tools/latest"
+          curl -sSL -o /tmp/cmdlinetools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+          unzip -q /tmp/cmdlinetools.zip -d /tmp/cmdlinetools
+          mv /tmp/cmdlinetools/cmdline-tools/* "$SDK_DIR/cmdline-tools/latest/"
+          chmod +x "$SDK_DIR/cmdline-tools/latest/bin/"*
+          export PATH="$SDK_DIR/cmdline-tools/latest/bin:$SDK_DIR/platform-tools:$PATH"
+          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          sdkmanager --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Prepare Web Assets & Install Capacitor
         run: |
