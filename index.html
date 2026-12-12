@@ -229,31 +229,49 @@
     .media-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
     .media-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; }
 
-    /* Personal AI Private Screen */
-    #personal-ai-screen {
-      display: none; position: fixed; inset: 0; background: var(--bg-dark); z-index: 180;
-      flex-direction: column;
+    /* Anchored Personal AI Pop-Up Box (Matches white outline region in screenshot) */
+    #personal-ai-panel {
+      display: none; position: fixed; top: 62px; right: 10px;
+      width: min(330px, calc(100vw - 92px)); height: min(460px, calc(100dvh - 150px));
+      background: var(--panel-bg); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.65); z-index: 180;
+      flex-direction: column; overflow: hidden;
     }
-    .pai-subbar {
-      background: #142029; padding: 7px 14px; font-size: 11.5px; color: var(--text-muted);
-      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    .pai-top {
+      background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center;
+      justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--border);
     }
+    .pai-title-wrap { min-width: 0; flex: 1; }
+    .pai-title-wrap strong { font-size: 13.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pai-title-wrap span { font-size: 10.5px; color: var(--text-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pai-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .pai-mini-btn {
+      background: #2a3942; color: var(--text-main); border: none; border-radius: 7px;
+      padding: 4px 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .pai-mini-btn.danger { background: #7f1d1d; color: #fecaca; }
     #pai-chat-box {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+      background-color: var(--bg-dark);
     }
     .pai-bubble {
-      max-width: 85%; padding: 9px 13px; border-radius: 12px; font-size: 14px; line-height: 1.42;
+      max-width: 88%; padding: 8px 11px; border-radius: 11px; font-size: 13px; line-height: 1.38;
       white-space: pre-line; word-wrap: break-word;
     }
     .pai-bubble.user { align-self: flex-end; background: var(--msg-out); border-top-right-radius: 2px; }
     .pai-bubble.bot { align-self: flex-start; background: var(--msg-ai); border: 1px solid #38bdf8; color: #e0f2fe; border-top-left-radius: 2px; }
     .pai-footer {
-      background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+      background: var(--header-bg); padding: 6px 8px; display: flex; align-items: center; gap: 6px;
       border-top: 1px solid var(--border);
     }
     #pai-input {
-      flex: 1; background: #2a3942; border: none; border-radius: 22px; padding: 11px 15px;
-      color: var(--text-main); font-size: 14.5px; outline: none;
+      flex: 1; background: #2a3942; border: none; border-radius: 18px; padding: 8px 12px;
+      color: var(--text-main); font-size: 13px; outline: none; min-width: 0;
+    }
+    .pai-send-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--accent);
+      color: #0b141a; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
     }
 
     /* Profile Avatar Picker */
@@ -312,7 +330,7 @@
     </div>
     <div class="header-actions">
       <button class="icon-btn" onclick="openProfileModal()" title="My Profile">👤</button>
-      <button class="icon-btn" onclick="openPersonalAI()" title="Personal AI">
+      <button class="icon-btn" onclick="togglePersonalAI()" title="Personal AI">
         <span>🤖</span>
         <span id="pai-unread-badge" class="ai-notif-badge">0</span>
       </button>
@@ -336,6 +354,26 @@
       <span>⌄</span>
       <span id="unread-badge">0</span>
     </button>
+
+    <!-- Anchored Personal Private AI Box -->
+    <div id="personal-ai-panel">
+      <div class="pai-top">
+        <div class="pai-title-wrap">
+          <strong>🤖 Personal AI</strong>
+          <span>Private · Partner sees 🤖 only</span>
+        </div>
+        <div class="pai-controls">
+          <button class="pai-mini-btn" id="pai-toggle-btn" onclick="togglePersonalAIEnabled()">ON</button>
+          <button class="pai-mini-btn danger" onclick="clearPersonalAIChat()" title="Clear Personal AI Chat">🗑️</button>
+          <button class="pai-mini-btn" onclick="closePersonalAI()" title="Close">✖</button>
+        </div>
+      </div>
+      <div id="pai-chat-box"></div>
+      <div class="pai-footer">
+        <input type="text" id="pai-input" placeholder="Personal AI-ke bol..." onkeydown="if(event.key==='Enter') sendPersonalAIMessage()" />
+        <button class="pai-send-btn" onclick="sendPersonalAIMessage()">➤</button>
+      </div>
+    </div>
   </div>
 
   <!-- Reply Bar -->
@@ -389,28 +427,6 @@
       <button class="btn btn-secondary" onclick="closeRoomInfo(); openProfileModal();">Edit My Profile (Name & Photo)</button>
       <button class="btn btn-secondary" onclick="closeRoomInfo(); openSettingsModal();">Open Settings & API Key</button>
       <button class="btn btn-danger" onclick="logoutRoom()">Leave Room</button>
-    </div>
-  </div>
-
-  <!-- Personal Private AI Screen -->
-  <div id="personal-ai-screen">
-    <div class="wa-top" style="justify-content:space-between;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <button class="icon-btn" onclick="closePersonalAI()" style="color:#fff; font-size:22px;">←</button>
-        <div>
-          <h3 style="font-size:16px;">🤖 Personal AI</h3>
-          <div style="font-size:11.5px; color:var(--text-muted);">Private to you · Partner sees 🤖 active, not chat</div>
-        </div>
-      </div>
-      <button class="btn btn-secondary" id="pai-toggle-btn" style="width:auto; padding:6px 12px; font-size:12px; margin:0;" onclick="togglePersonalAIEnabled()">AI: ON</button>
-    </div>
-    <div class="pai-subbar">
-      <span>Dujoner chat & personal kotha bujhe jhamela metay / happy moment-e sathe thake</span>
-    </div>
-    <div id="pai-chat-box"></div>
-    <div class="pai-footer">
-      <input type="text" id="pai-input" placeholder="Personal AI-ke bol... (e.g. o amar kotha bojhe na / aj khub happy)" onkeydown="if(event.key==='Enter') sendPersonalAIMessage()" />
-      <button class="circle-btn" onclick="sendPersonalAIMessage()">➤</button>
     </div>
   </div>
 
@@ -510,7 +526,7 @@
     let userPhoto = localStorage.getItem("chat_user_photo") || "";
     let sharedApiKey = (localStorage.getItem("gemini_api_key") || "").trim();
     let notifEnabled = localStorage.getItem("chat_notif") !== "false";
-    let personalAIEnabled = localStorage.getItem("personal_ai_enabled") !== "false"; // Default ON
+    let personalAIEnabled = localStorage.getItem("personal_ai_enabled") !== "false";
     let discoveredModel = null;
     let aiActive = false;
     let replyContext = null;
@@ -549,7 +565,7 @@
 
     function updatePersonalAIToggleUI() {
       const btn = document.getElementById("pai-toggle-btn");
-      if (btn) btn.innerText = personalAIEnabled ? "AI: ON" : "AI: OFF";
+      if (btn) btn.innerText = personalAIEnabled ? "ON" : "OFF";
       const chk = document.getElementById("pai-enabled-toggle");
       if (chk) chk.checked = personalAIEnabled;
     }
@@ -1139,13 +1155,21 @@
       }
     }
 
-    /* Personal Private AI Functions */
+    /* Anchored Personal Private AI Panel Functions */
+    window.togglePersonalAI = async () => {
+      if (isPersonalAIOpen) {
+        await window.closePersonalAI();
+      } else {
+        await window.openPersonalAI();
+      }
+    };
+
     window.openPersonalAI = async () => {
       isPersonalAIOpen = true;
       paiUnreadCount = 0;
       updatePaiBadgeUI();
       loadPersonalMessages();
-      document.getElementById("personal-ai-screen").style.display = "flex";
+      document.getElementById("personal-ai-panel").style.display = "flex";
       if (currentRoom && currentUser) {
         await update(ref(db, `rooms/${currentRoom}/users/${userKey(currentUser)}`), {
           personalAIActive: true
@@ -1156,12 +1180,19 @@
     window.closePersonalAI = async () => {
       isPersonalAIOpen = false;
       updatePaiBadgeUI();
-      document.getElementById("personal-ai-screen").style.display = "none";
+      document.getElementById("personal-ai-panel").style.display = "none";
       if (currentRoom && currentUser) {
         await update(ref(db, `rooms/${currentRoom}/users/${userKey(currentUser)}`), {
           personalAIActive: false
         });
       }
+    };
+
+    window.clearPersonalAIChat = () => {
+      if (!confirm("Personal AI-er sob chat clear korte chas?")) return;
+      personalMessages = [];
+      localStorage.removeItem(paiStorageKey());
+      renderPersonalMessages();
     };
 
     window.togglePersonalAIEnabled = () => {
@@ -1183,7 +1214,7 @@
       if (personalMessages.length === 0) {
         const welcome = document.createElement("div");
         welcome.className = "pai-bubble bot";
-        welcome.innerText = "Eta tor personal AI chat. Partner sudhu 🤖 icon dekhbe, kintu ekhane ki bolchis dekhte parbe na. Jhamela hole bolis bujhiye dibo, ar happy moment thakleo sathe achi!";
+        welcome.innerText = "Personal AI ready. Partner sudhu 🤖 icon dekhbe, chat dekhte parbe na. Jhamela hole bolis bujhiye dibo, happy thakleo sathe achi!";
         box.appendChild(welcome);
         return;
       }
@@ -1209,7 +1240,7 @@
       if (!personalAIEnabled) {
         personalMessages.push({
           role: "bot",
-          text: "Personal AI ekhon OFF kora ache. Opore 'AI: OFF'-e click kore ON kore ne!",
+          text: "Personal AI ekhon OFF kora ache. Opore 'OFF'-e click kore 'ON' kore ne!",
           time: formatTimeStr(Date.now())
         });
         savePersonalMessages();
