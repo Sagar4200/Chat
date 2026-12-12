@@ -50,7 +50,7 @@
     /* Top Header */
     header {
       background: var(--header-bg); padding: 9px 10px; display: flex; align-items: center;
-      justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 10; gap: 6px;
+      justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 15; gap: 6px;
     }
     .header-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; cursor: pointer; }
     .avatar {
@@ -76,17 +76,38 @@
     .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 5px; border-radius: 50%; }
     .icon-btn:active { background: rgba(255,255,255,0.08); }
 
+    /* Pinned Messages Bar (Max 5) */
+    #pinned-bar {
+      display: none; background: #182229; border-bottom: 1px solid var(--border);
+      padding: 7px 12px; font-size: 12.5px; align-items: center; justify-content: space-between;
+      gap: 8px; z-index: 12; cursor: pointer;
+    }
+    .pinned-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .pin-icon { color: var(--accent); font-weight: bold; flex-shrink: 0; }
+    .pinned-preview { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
+    .pin-counter { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+    /* Chat Area Wrapper */
+    #chat-wrapper { position: relative; flex: 1; display: flex; overflow: hidden; }
+
     /* Chat Feed */
     #chat-box {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+      flex: 1; overflow-y: auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 8px;
       background-image: radial-gradient(#182229 1px, transparent 1px); background-size: 20px 20px;
+      scroll-behavior: auto;
+    }
+    .date-divider {
+      align-self: center; background: #182229; color: var(--text-muted);
+      font-size: 11.5px; padding: 4px 11px; border-radius: 8px; border: 1px solid #22303a;
+      margin: 6px 0 2px; font-weight: 500;
     }
     .msg-wrap { display: flex; flex-direction: column; width: 100%; position: relative; user-select: none; }
     .msg {
       max-width: 82%; padding: 8px 12px; border-radius: 12px; position: relative;
-      font-size: 14.5px; line-height: 1.4; word-wrap: break-word; transition: transform 0.12s ease;
+      font-size: 14.5px; line-height: 1.4; word-wrap: break-word; transition: transform 0.1s ease;
       touch-action: pan-y;
     }
+    .msg.highlight { outline: 2px solid var(--accent); background-color: rgba(0, 168, 132, 0.22); }
     .msg.out { align-self: flex-end; background: var(--msg-out); border-top-right-radius: 2px; }
     .msg.in { align-self: flex-start; background: var(--msg-in); border-top-left-radius: 2px; }
     .msg.ai {
@@ -107,8 +128,24 @@
       display: flex; justify-content: flex-end; align-items: center; gap: 5px;
       font-size: 10.5px; color: rgba(255,255,255,0.65); margin-top: 4px;
     }
+    .star-mark { color: #fbbf24; font-size: 12px; }
+    .pin-mark { color: var(--accent); font-size: 11px; }
     .tick { font-size: 12px; font-weight: bold; letter-spacing: -2px; color: #94a3b8; }
     .tick.seen { color: var(--blue-tick); }
+
+    /* Floating Scroll-to-Bottom Button + Unread Count */
+    #scroll-down-btn {
+      display: none; position: fixed; right: 16px; bottom: 72px; z-index: 25;
+      width: 44px; height: 44px; border-radius: 50%; background: #202c33; color: var(--text-muted);
+      border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
+    }
+    #unread-badge {
+      display: none; position: absolute; top: -6px; right: -4px;
+      min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+      background: var(--accent); color: #0b141a; font-size: 11px; font-weight: 800;
+      align-items: center; justify-content: center;
+    }
 
     /* Reply Preview Bar */
     #reply-bar {
@@ -150,7 +187,7 @@
     .info-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; display: flex; justify-content: space-between; gap: 10px; }
     .info-label { color: var(--text-muted); }
 
-    /* WhatsApp-style Room Info Screen */
+    /* Room Info Screen */
     #room-info-screen {
       display: none; position: fixed; inset: 0; background: var(--panel-bg); z-index: 150;
       flex-direction: column; overflow-y: auto;
@@ -193,7 +230,7 @@
 </head>
 <body>
 
-  <!-- Login / Room Screen (Manual Room ID, Max 2 Users, Same Name+Room Re-entry) -->
+  <!-- Login / Room Screen -->
   <div id="auth-screen">
     <div class="auth-card">
       <h2>AI Duo Chat</h2>
@@ -214,7 +251,7 @@
     </div>
   </div>
 
-  <!-- Main Chat Header (Shows Partner Name + Typing/Online/Last Seen below) -->
+  <!-- Main Chat Header -->
   <header>
     <div class="header-left" onclick="openRoomInfo()">
       <img id="header-avatar-img" class="avatar" style="display:none;" alt="Avatar" />
@@ -234,8 +271,23 @@
     </div>
   </header>
 
-  <!-- Chat Messages -->
-  <div id="chat-box"></div>
+  <!-- Pinned Messages Strip (Max 5) -->
+  <div id="pinned-bar" onclick="cyclePinnedMessage()">
+    <div class="pinned-left">
+      <span class="pin-icon">📌</span>
+      <span id="pinned-bar-text" class="pinned-preview">Pinned message</span>
+    </div>
+    <span id="pinned-bar-count" class="pin-counter">1/5</span>
+  </div>
+
+  <!-- Chat Feed + Scroll Down Badge -->
+  <div id="chat-wrapper">
+    <div id="chat-box" onscroll="handleChatScroll()"></div>
+    <button id="scroll-down-btn" onclick="fastScrollToBottom()" title="Scroll to bottom">
+      <span>⌄</span>
+      <span id="unread-badge">0</span>
+    </button>
+  </div>
 
   <!-- Reply Bar -->
   <div id="reply-bar">
@@ -252,7 +304,7 @@
     <button class="circle-btn" onclick="sendText()" title="Send">➤</button>
   </footer>
 
-  <!-- WhatsApp-style Room Info Screen -->
+  <!-- Room Info Screen -->
   <div id="room-info-screen">
     <div class="wa-top">
       <button class="icon-btn" onclick="closeRoomInfo()" style="color:#fff; font-size:22px;">←</button>
@@ -268,6 +320,7 @@
       <h4>Room Details</h4>
       <div class="info-row"><span class="info-label">Room ID</span><strong id="info-room-id"></strong></div>
       <div class="info-row"><span class="info-label">Capacity</span><span>Max 2 Users + Gemini AI</span></div>
+      <div class="info-row"><span class="info-label">Pinned Messages</span><strong id="info-pin-count">0 / 5</strong></div>
       <div class="info-row"><span class="info-label">AI Status</span><strong id="info-ai-state">OFF</strong></div>
     </div>
     <div class="wa-section">
@@ -282,13 +335,15 @@
     </div>
   </div>
 
-  <!-- Message Long-Press Action Menu -->
+  <!-- Message Long-Press Menu -->
   <div id="msg-menu-modal" class="modal-overlay" onclick="if(event.target===this) closeMsgMenu()">
     <div class="modal-box">
       <h3 id="msg-menu-title">Message Options</h3>
       <div class="action-list">
         <button class="action-item" onclick="showMessageInfo()">ℹ️ Message Info (Sent & Seen Time)</button>
         <button class="action-item" onclick="replyFromMenu()">↩ Reply</button>
+        <button class="action-item" id="btn-star-msg" onclick="toggleStarMessage()">⭐ Star Message</button>
+        <button class="action-item" id="btn-pin-msg" onclick="togglePinMessage()">📌 Pin Message (Max 5)</button>
         <button class="action-item danger" onclick="deleteForMe()">🗑️ Delete for Me</button>
         <button class="action-item danger" id="btn-del-everyone" onclick="deleteForEveryone()">🔥 Delete for Everyone</button>
       </div>
@@ -305,7 +360,7 @@
     </div>
   </div>
 
-  <!-- Profile Modal (Name & Photo Change) -->
+  <!-- Profile Modal -->
   <div id="profile-modal" class="modal-overlay" onclick="if(event.target===this) closeProfileModal()">
     <div class="modal-box">
       <h3>👤 My Profile</h3>
@@ -324,7 +379,7 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Settings Modal (Room-clear button permanently removed) -->
   <div id="settings-modal" class="modal-overlay" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-box">
       <h3>⚙️ Settings</h3>
@@ -341,7 +396,6 @@
         <span>"Hy AI" / "Bye AI"</span>
       </div>
       <button class="btn btn-primary" style="margin-top:12px;" onclick="saveSettings()">Save Settings</button>
-      <button class="btn btn-danger" onclick="clearRoomMessages()">Delete All Messages in Room</button>
       <button class="btn btn-secondary" onclick="closeSettingsModal()">Close</button>
     </div>
   </div>
@@ -383,6 +437,9 @@
     let messagesMap = new Map();
     let roomUsers = {};
     let typingMap = {};
+    let pinnedOrder = [];
+    let pinCycleIdx = 0;
+    let unreadWhileScrolledUp = 0;
 
     if ("Notification" in window && notifEnabled && Notification.permission !== "granted") {
       Notification.requestPermission();
@@ -426,7 +483,6 @@
       const existingUsers = snap.val() || {};
       const myK = userKey(name);
 
-      // Allow same name + same room re-entry across devices; block 3rd distinct user
       const otherUsers = Object.keys(existingUsers).filter(k => k !== myK);
       if (!existingUsers[myK] && otherUsers.length >= 2) {
         return alert("Ei room-e already 2 jon ache! Ekta room-e max 2 jon dhukte parbe.");
@@ -473,6 +529,27 @@
       return new Date(ts).toLocaleDateString();
     }
 
+    /* Yesterday / Weekday / Date label */
+    function getDateLabel(ts) {
+      if (!ts) return "Today";
+      const target = new Date(ts);
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+      const diffDays = Math.round((startToday - startTarget) / 86400000);
+
+      if (diffDays <= 0) return "Today";
+      if (diffDays === 1) return "Yesterday";
+      if (diffDays < 7) {
+        const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        return weekdays[target.getDay()];
+      }
+      const dd = String(target.getDate()).padStart(2, "0");
+      const mm = String(target.getMonth() + 1).padStart(2, "0");
+      const yyyy = target.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
     function renderPartnerHeader() {
       const partnerEntry = getPartnerEntry();
       const partnerKey = partnerEntry ? partnerEntry[0] : "";
@@ -509,6 +586,79 @@
       }
     }
 
+    function isNearBottom() {
+      const box = document.getElementById("chat-box");
+      return box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    }
+
+    window.handleChatScroll = () => {
+      const btn = document.getElementById("scroll-down-btn");
+      const badge = document.getElementById("unread-badge");
+      if (isNearBottom()) {
+        btn.style.display = "none";
+        unreadWhileScrolledUp = 0;
+        badge.style.display = "none";
+        badge.innerText = "0";
+        markVisibleMessagesSeen();
+      } else {
+        btn.style.display = "flex";
+      }
+    };
+
+    window.fastScrollToBottom = () => {
+      const box = document.getElementById("chat-box");
+      const step = () => {
+        const remaining = box.scrollHeight - box.scrollTop - box.clientHeight;
+        if (remaining <= 8) {
+          box.scrollTop = box.scrollHeight;
+          unreadWhileScrolledUp = 0;
+          document.getElementById("unread-badge").style.display = "none";
+          document.getElementById("scroll-down-btn").style.display = "none";
+          markVisibleMessagesSeen();
+          return;
+        }
+        box.scrollTop += Math.max(45, Math.ceil(remaining * 0.35));
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    function refreshPinnedBar() {
+      const bar = document.getElementById("pinned-bar");
+      const validPins = pinnedOrder
+        .map(id => messagesMap.get(id))
+        .filter(m => m && !m.deletedForEveryone && !isHiddenForMe(m))
+        .slice(0, 5);
+
+      if (validPins.length === 0) {
+        bar.style.display = "none";
+        return;
+      }
+      if (pinCycleIdx >= validPins.length) pinCycleIdx = 0;
+      const activePin = validPins[pinCycleIdx];
+      const preview = activePin.text || (activePin.type === "image" ? "📷 Photo" : "🎤 Voice message");
+      document.getElementById("pinned-bar-text").innerText = `${activePin.sender}: ${preview}`;
+      document.getElementById("pinned-bar-count").innerText = `${pinCycleIdx + 1}/${validPins.length}`;
+      bar.style.display = "flex";
+    }
+
+    window.cyclePinnedMessage = () => {
+      const validPins = pinnedOrder
+        .map(id => messagesMap.get(id))
+        .filter(m => m && !m.deletedForEveryone && !isHiddenForMe(m))
+        .slice(0, 5);
+      if (validPins.length === 0) return;
+      const target = validPins[pinCycleIdx % validPins.length];
+      const bubble = document.getElementById(`msg-${target.id}`);
+      if (bubble) {
+        bubble.scrollIntoView({ behavior: "smooth", block: "center" });
+        bubble.classList.add("highlight");
+        setTimeout(() => bubble.classList.remove("highlight"), 1400);
+      }
+      pinCycleIdx = (pinCycleIdx + 1) % validPins.length;
+      refreshPinnedBar();
+    };
+
     function markVisibleMessagesSeen() {
       if (!currentRoom || !currentUser || document.hidden) return;
       const myK = userKey(currentUser);
@@ -533,7 +683,7 @@
         online: isOnline,
         lastSeen: Date.now()
       });
-      if (isOnline) markVisibleMessagesSeen();
+      if (isOnline && isNearBottom()) markVisibleMessagesSeen();
     });
 
     function startSession() {
@@ -567,8 +717,23 @@
         renderPartnerHeader();
       });
 
+      onValue(ref(db, `rooms/${currentRoom}/pinned`), (snap) => {
+        const raw = snap.val() || {};
+        pinnedOrder = Object.entries(raw)
+          .filter(([, v]) => !!v)
+          .sort((a, b) => (a[1].pinnedAt || 0) - (b[1].pinnedAt || 0))
+          .map(([id]) => id)
+          .slice(0, 5);
+        refreshPinnedBar();
+        messagesMap.forEach((m) => upsertMessage(m, false));
+      });
+
       const cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
       cached.forEach(m => upsertMessage(m, false));
+      setTimeout(() => {
+        const box = document.getElementById("chat-box");
+        box.scrollTop = box.scrollHeight;
+      }, 60);
 
       onValue(ref(db, `rooms/${currentRoom}/aiActive`), (snap) => {
         aiActive = !!snap.val();
@@ -596,7 +761,9 @@
       const msgsRef = ref(db, `rooms/${currentRoom}/messages`);
       onChildAdded(msgsRef, (snap) => {
         upsertMessage({ id: snap.key, ...snap.val() }, true);
-        markVisibleMessagesSeen();
+        if (isNearBottom()) {
+          markVisibleMessagesSeen();
+        }
       });
       onChildChanged(msgsRef, (snap) => {
         upsertMessage({ id: snap.key, ...snap.val() }, false);
@@ -611,12 +778,21 @@
       return !!(msg.deletedFor && msg.deletedFor[myK]);
     }
 
+    function isStarredByMe(msg) {
+      const myK = userKey(currentUser);
+      return !!(msg.starredBy && msg.starredBy[myK]);
+    }
+
+    function isPinnedMsg(msgId) {
+      return pinnedOrder.includes(msgId);
+    }
+
     function saveMessageToLocal(msg) {
       let cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
       const idx = cached.findIndex(m => m.id === msg.id);
       if (idx >= 0) cached[idx] = msg;
       else cached.push(msg);
-      if (cached.length > 150) cached = cached.slice(-150);
+      if (cached.length > 200) cached = cached.slice(-200);
       localStorage.setItem(`msgs_${currentRoom}`, JSON.stringify(cached));
     }
 
@@ -625,6 +801,7 @@
       chatHistory = Array.from(messagesMap.values());
       const wrap = document.getElementById(`wrap-${msgId}`);
       if (wrap) wrap.remove();
+      refreshPinnedBar();
       let cached = JSON.parse(localStorage.getItem(`msgs_${currentRoom}`) || "[]");
       cached = cached.filter(m => m.id !== msgId);
       localStorage.setItem(`msgs_${currentRoom}`, JSON.stringify(cached));
@@ -658,8 +835,12 @@
       if (msg.text) {
         html += `<div>${escapeHtml(msg.text)}</div>`;
       }
+      const pinMark = isPinnedMsg(msg.id) ? `<span class="pin-mark">📌</span>` : "";
+      const starMark = isStarredByMe(msg) ? `<span class="star-mark">★</span>` : "";
       html += `
         <div class="msg-meta">
+          ${pinMark}
+          ${starMark}
           <span>${msg.time || ""}</span>
           ${getTickHtml(msg)}
         </div>`;
@@ -674,10 +855,15 @@
 
       const openMenu = (e) => {
         if (e) e.preventDefault();
-        selectedMsgForMenu = messagesMap.get(msg.id) || msg;
-        document.getElementById("msg-menu-title").innerText = `${selectedMsgForMenu.sender} · ${selectedMsgForMenu.time || ""}`;
+        const latest = messagesMap.get(msg.id) || msg;
+        selectedMsgForMenu = latest;
+        document.getElementById("msg-menu-title").innerText = `${latest.sender} · ${latest.time || ""}`;
         document.getElementById("btn-del-everyone").style.display =
-          selectedMsgForMenu.senderKey === userKey(currentUser) && !selectedMsgForMenu.deletedForEveryone ? "block" : "none";
+          latest.senderKey === userKey(currentUser) && !latest.deletedForEveryone ? "block" : "none";
+        document.getElementById("btn-star-msg").innerText =
+          isStarredByMe(latest) ? "☆ Unstar Message" : "⭐ Star Message";
+        document.getElementById("btn-pin-msg").innerText =
+          isPinnedMsg(latest.id) ? "📍 Unpin Message" : "📌 Pin Message (Max 5)";
         document.getElementById("msg-menu-modal").style.display = "flex";
       };
 
@@ -690,7 +876,7 @@
         swiping = false;
         pressTimer = setTimeout(() => {
           if (!swiping) openMenu(null);
-        }, 520);
+        }, 500);
       }, { passive: true });
 
       bubble.addEventListener("touchmove", (e) => {
@@ -701,7 +887,8 @@
           clearTimeout(pressTimer);
           return;
         }
-        if (dx > 18) {
+        // Left-to-right swipe works on BOTH own and partner messages
+        if (dx > 16) {
           swiping = true;
           clearTimeout(pressTimer);
           const clamped = Math.min(dx, 80);
@@ -715,7 +902,7 @@
         const match = currentTransform.match(/translateX\((\d+)px\)/);
         const movedX = match ? parseInt(match[1], 10) : 0;
         bubble.style.transform = "";
-        if (swiping && movedX >= 48) {
+        if (swiping && movedX >= 45) {
           const latest = messagesMap.get(msg.id) || msg;
           if (!latest.deletedForEveryone) {
             triggerReplyTo(latest);
@@ -726,14 +913,16 @@
     }
 
     function upsertMessage(msg, isLive) {
+      const wasAtBottom = isNearBottom();
       const existed = messagesMap.has(msg.id);
       messagesMap.set(msg.id, msg);
-      chatHistory = Array.from(messagesMap.values());
+      chatHistory = Array.from(messagesMap.values()).sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
       saveMessageToLocal(msg);
 
       if (isHiddenForMe(msg)) {
         const existingWrap = document.getElementById(`wrap-${msg.id}`);
         if (existingWrap) existingWrap.remove();
+        refreshPinnedBar();
         return;
       }
 
@@ -741,11 +930,21 @@
       let wrap = document.getElementById(`wrap-${msg.id}`);
       const isMe = msg.senderKey === userKey(currentUser);
       const isAI = msg.sender === "Gemini AI";
+      const label = getDateLabel(msg.sentAt);
 
       if (!wrap) {
         wrap = document.createElement("div");
         wrap.id = `wrap-${msg.id}`;
         wrap.className = "msg-wrap";
+        wrap.dataset.dateLabel = label;
+
+        const prevWrap = box.lastElementChild;
+        if (!prevWrap || prevWrap.dataset.dateLabel !== label) {
+          const divider = document.createElement("div");
+          divider.className = "date-divider";
+          divider.innerText = label;
+          wrap.appendChild(divider);
+        }
 
         const bubble = document.createElement("div");
         bubble.id = `msg-${msg.id}`;
@@ -755,7 +954,16 @@
 
         wrap.appendChild(bubble);
         box.appendChild(wrap);
-        box.scrollTop = box.scrollHeight;
+
+        if (wasAtBottom) {
+          box.scrollTop = box.scrollHeight;
+        } else if (!existed && isLive && !isMe) {
+          unreadWhileScrolledUp += 1;
+          const badge = document.getElementById("unread-badge");
+          badge.innerText = String(unreadWhileScrolledUp);
+          badge.style.display = "flex";
+          document.getElementById("scroll-down-btn").style.display = "flex";
+        }
       } else {
         const bubble = document.getElementById(`msg-${msg.id}`);
         if (bubble) {
@@ -764,6 +972,8 @@
           attachGestures(bubble, msg);
         }
       }
+
+      refreshPinnedBar();
 
       if (!existed && isLive && !isMe && notifEnabled && (document.hidden || !document.hasFocus())) {
         triggerNotification(msg.sender, msg.text || `Sent a ${msg.type}`);
@@ -816,6 +1026,38 @@
       if (m && !m.deletedForEveryone) triggerReplyTo(m);
     };
 
+    window.toggleStarMessage = async () => {
+      const m = selectedMsgForMenu;
+      closeMsgMenu();
+      if (!m || m.deletedForEveryone) return;
+      const myK = userKey(currentUser);
+      const nextStar = !isStarredByMe(m);
+      await update(ref(db, `rooms/${currentRoom}/messages/${m.id}/starredBy`), {
+        [myK]: nextStar ? true : null
+      });
+      const updated = {
+        ...m,
+        starredBy: { ...(m.starredBy || {}), [myK]: nextStar }
+      };
+      upsertMessage(updated, false);
+    };
+
+    window.togglePinMessage = async () => {
+      const m = selectedMsgForMenu;
+      closeMsgMenu();
+      if (!m || m.deletedForEveryone) return;
+      if (isPinnedMsg(m.id)) {
+        await remove(ref(db, `rooms/${currentRoom}/pinned/${m.id}`));
+      } else {
+        if (pinnedOrder.length >= 5) {
+          return alert("Ekta room-e highest 5-ta message pin kora jabe! Age ekta unpin koro.");
+        }
+        await set(ref(db, `rooms/${currentRoom}/pinned/${m.id}`), {
+          pinnedAt: Date.now()
+        });
+      }
+    };
+
     window.showMessageInfo = () => {
       const m = selectedMsgForMenu;
       closeMsgMenu();
@@ -852,6 +1094,7 @@
       const m = selectedMsgForMenu;
       closeMsgMenu();
       if (!m || m.senderKey !== userKey(currentUser)) return;
+      await remove(ref(db, `rooms/${currentRoom}/pinned/${m.id}`));
       await update(ref(db, `rooms/${currentRoom}/messages/${m.id}`), {
         deletedForEveryone: true,
         text: "",
@@ -903,6 +1146,7 @@
         replyTo: replyContext,
         seenBy: {},
         deletedFor: {},
+        starredBy: {},
         deletedForEveryone: false
       };
       cancelReply();
@@ -925,6 +1169,7 @@
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           seenBy: {},
           deletedFor: {},
+          starredBy: {},
           deletedForEveryone: false
         });
         return;
@@ -1003,6 +1248,7 @@
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           seenBy: {},
           deletedFor: {},
+          starredBy: {},
           deletedForEveryone: false
         });
         return;
@@ -1036,6 +1282,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         seenBy: {},
         deletedFor: {},
+        starredBy: {},
         deletedForEveryone: false
       });
     }
@@ -1064,6 +1311,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
             time: new Date(nowTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             seenBy: {},
             deletedFor: {},
+            starredBy: {},
             deletedForEveryone: false
           });
         };
@@ -1097,6 +1345,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
                 time: new Date(nowTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 seenBy: {},
                 deletedFor: {},
+                starredBy: {},
                 deletedForEveryone: false
               });
             };
@@ -1121,6 +1370,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
 
       document.getElementById("info-partner-title").innerText = partnerName;
       document.getElementById("info-room-id").innerText = currentRoom;
+      document.getElementById("info-pin-count").innerText = `${pinnedOrder.length} / 5`;
       document.getElementById("info-ai-state").innerText = aiActive ? "ACTIVE" : "OFF";
       document.getElementById("info-members-status").innerHTML = document.getElementById("partner-status-line").innerHTML;
 
@@ -1251,17 +1501,6 @@ Latest message from ${currentUser}: ${latestPrompt}`;
         }
       }
       alert("Settings saved!");
-      closeSettingsModal();
-    };
-
-    window.clearRoomMessages = async () => {
-      if (!currentRoom) return;
-      if (!confirm("Ei room-er sob message delete korte chas?")) return;
-      await remove(ref(db, `rooms/${currentRoom}/messages`));
-      localStorage.removeItem(`msgs_${currentRoom}`);
-      messagesMap.clear();
-      chatHistory = [];
-      document.getElementById("chat-box").innerHTML = "";
       closeSettingsModal();
     };
 
