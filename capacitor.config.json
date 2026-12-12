@@ -1,0 +1,15 @@
+{
+  "appId": "com.sagar4200.aichat",
+  "appName": "AI Duo Chat",
+  "webDir": "www",
+  "server": {
+    "url": "https://sagar4200.github.io/Chat/",
+    "cleartext": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#00a884"
+    }
+  }
+}
