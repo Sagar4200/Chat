@@ -72,9 +72,19 @@
     .status-online { color: #22c55e; font-weight: 600; }
     .status-typing { color: var(--accent); font-weight: 600; }
     .status-offline { color: #94a3b8; }
-    .header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 5px; border-radius: 50%; }
+    .status-ai-busy { color: #38bdf8; font-weight: 600; }
+    .header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .icon-btn {
+      position: relative; background: none; border: none; color: var(--text-muted);
+      font-size: 18px; cursor: pointer; padding: 5px; border-radius: 50%;
+    }
     .icon-btn:active { background: rgba(255,255,255,0.08); }
+    .ai-notif-badge {
+      display: none; position: absolute; top: -2px; right: -2px;
+      min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+      background: #ef4444; color: #fff; font-size: 10px; font-weight: 800;
+      align-items: center; justify-content: center;
+    }
 
     /* Pinned Messages Bar (Max 5) */
     #pinned-bar {
@@ -219,6 +229,33 @@
     .media-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
     .media-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; }
 
+    /* Personal AI Private Screen */
+    #personal-ai-screen {
+      display: none; position: fixed; inset: 0; background: var(--bg-dark); z-index: 180;
+      flex-direction: column;
+    }
+    .pai-subbar {
+      background: #142029; padding: 7px 14px; font-size: 11.5px; color: var(--text-muted);
+      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    }
+    #pai-chat-box {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .pai-bubble {
+      max-width: 85%; padding: 9px 13px; border-radius: 12px; font-size: 14px; line-height: 1.42;
+      white-space: pre-line; word-wrap: break-word;
+    }
+    .pai-bubble.user { align-self: flex-end; background: var(--msg-out); border-top-right-radius: 2px; }
+    .pai-bubble.bot { align-self: flex-start; background: var(--msg-ai); border: 1px solid #38bdf8; color: #e0f2fe; border-top-left-radius: 2px; }
+    .pai-footer {
+      background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    #pai-input {
+      flex: 1; background: #2a3942; border: none; border-radius: 22px; padding: 11px 15px;
+      color: var(--text-main); font-size: 14.5px; outline: none;
+    }
+
     /* Profile Avatar Picker */
     .profile-preview {
       width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--accent);
@@ -260,7 +297,7 @@
     </div>
   </div>
 
-  <!-- Main Chat Header (Leave button removed) -->
+  <!-- Main Chat Header -->
   <header>
     <div class="header-left" onclick="openRoomInfo()">
       <img id="header-avatar-img" class="avatar" style="display:none;" alt="Avatar" />
@@ -275,6 +312,10 @@
     </div>
     <div class="header-actions">
       <button class="icon-btn" onclick="openProfileModal()" title="My Profile">👤</button>
+      <button class="icon-btn" onclick="openPersonalAI()" title="Personal AI">
+        <span>🤖</span>
+        <span id="pai-unread-badge" class="ai-notif-badge">0</span>
+      </button>
       <button class="icon-btn" onclick="openSettingsModal()" title="Settings">⚙️</button>
     </div>
   </header>
@@ -312,7 +353,7 @@
     <button class="circle-btn" onclick="sendText()" title="Send">➤</button>
   </footer>
 
-  <!-- Room Info Screen -->
+  <!-- Room & Partner Info Screen -->
   <div id="room-info-screen">
     <div class="wa-top">
       <button class="icon-btn" onclick="closeRoomInfo()" style="color:#fff; font-size:22px;">←</button>
@@ -336,10 +377,40 @@
       <div id="info-media-grid" class="media-grid"></div>
     </div>
     <div class="wa-section">
+      <h4>Chat Backup & History (Only Yours)</h4>
+      <input type="file" id="import-chat-input" accept=".txt,.zip,.json,text/plain,application/zip,application/json" hidden onchange="handleChatImport(event)" />
+      <button class="btn btn-secondary" onclick="exportChatWhatsAppTxt()">📤 Export Chat (WhatsApp .txt)</button>
+      <button class="btn btn-secondary" onclick="exportChatJson()">📦 Export Chat Backup (.json)</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('import-chat-input').click()">📥 Import Chat (WhatsApp .txt / .zip / .json)</button>
+      <button class="btn btn-danger" onclick="confirmClearMyChatHistory()">🗑️ Clear Chat History (Only Me)</button>
+    </div>
+    <div class="wa-section">
       <h4>Quick Actions</h4>
       <button class="btn btn-secondary" onclick="closeRoomInfo(); openProfileModal();">Edit My Profile (Name & Photo)</button>
       <button class="btn btn-secondary" onclick="closeRoomInfo(); openSettingsModal();">Open Settings & API Key</button>
       <button class="btn btn-danger" onclick="logoutRoom()">Leave Room</button>
+    </div>
+  </div>
+
+  <!-- Personal Private AI Screen -->
+  <div id="personal-ai-screen">
+    <div class="wa-top" style="justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button class="icon-btn" onclick="closePersonalAI()" style="color:#fff; font-size:22px;">←</button>
+        <div>
+          <h3 style="font-size:16px;">🤖 Personal AI</h3>
+          <div style="font-size:11.5px; color:var(--text-muted);">Private to you · Partner sees 🤖 active, not chat</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary" id="pai-toggle-btn" style="width:auto; padding:6px 12px; font-size:12px; margin:0;" onclick="togglePersonalAIEnabled()">AI: ON</button>
+    </div>
+    <div class="pai-subbar">
+      <span>Dujoner chat & personal kotha bujhe jhamela metay / happy moment-e sathe thake</span>
+    </div>
+    <div id="pai-chat-box"></div>
+    <div class="pai-footer">
+      <input type="text" id="pai-input" placeholder="Personal AI-ke bol... (e.g. o amar kotha bojhe na / aj khub happy)" onkeydown="if(event.key==='Enter') sendPersonalAIMessage()" />
+      <button class="circle-btn" onclick="sendPersonalAIMessage()">➤</button>
     </div>
   </div>
 
@@ -400,6 +471,10 @@
         <label><input type="checkbox" id="notif-toggle" checked onchange="toggleNotifSetting()" /> Enabled</label>
       </div>
       <div class="info-row">
+        <span class="info-label">Personal AI (🤖)</span>
+        <label><input type="checkbox" id="pai-enabled-toggle" checked onchange="togglePersonalAIEnabledFromSettings()" /> Enabled (Default ON)</label>
+      </div>
+      <div class="info-row">
         <span class="info-label">AI Trigger Commands</span>
         <span>"Hy AI" / "Bye AI"</span>
       </div>
@@ -435,6 +510,7 @@
     let userPhoto = localStorage.getItem("chat_user_photo") || "";
     let sharedApiKey = (localStorage.getItem("gemini_api_key") || "").trim();
     let notifEnabled = localStorage.getItem("chat_notif") !== "false";
+    let personalAIEnabled = localStorage.getItem("personal_ai_enabled") !== "false"; // Default ON
     let discoveredModel = null;
     let aiActive = false;
     let replyContext = null;
@@ -449,12 +525,50 @@
     let pinCycleIdx = 0;
     let unreadWhileScrolledUp = 0;
 
+    let isPersonalAIOpen = false;
+    let paiUnreadCount = 0;
+    let personalMessages = [];
+    let lastNotifiedPartnerMsgId = "";
+
     if ("Notification" in window && notifEnabled && Notification.permission !== "granted") {
       Notification.requestPermission();
     }
 
+    function paiStorageKey() {
+      return `pai_msgs_${currentRoom || "global"}_${userKey(currentUser || "guest")}`;
+    }
+
+    function loadPersonalMessages() {
+      personalMessages = JSON.parse(localStorage.getItem(paiStorageKey()) || "[]");
+      renderPersonalMessages();
+    }
+
+    function savePersonalMessages() {
+      localStorage.setItem(paiStorageKey(), JSON.stringify(personalMessages.slice(-120)));
+    }
+
+    function updatePersonalAIToggleUI() {
+      const btn = document.getElementById("pai-toggle-btn");
+      if (btn) btn.innerText = personalAIEnabled ? "AI: ON" : "AI: OFF";
+      const chk = document.getElementById("pai-enabled-toggle");
+      if (chk) chk.checked = personalAIEnabled;
+    }
+
+    function updatePaiBadgeUI() {
+      const badge = document.getElementById("pai-unread-badge");
+      if (!badge) return;
+      if (!isPersonalAIOpen && paiUnreadCount > 0) {
+        badge.innerText = String(paiUnreadCount);
+        badge.style.display = "flex";
+      } else {
+        badge.style.display = "none";
+        badge.innerText = "0";
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("notif-toggle").checked = notifEnabled;
+      updatePersonalAIToggleUI();
       if (sharedApiKey) {
         document.getElementById("auth-api-key").value = sharedApiKey;
         document.getElementById("api-key-input").value = sharedApiKey;
@@ -515,6 +629,7 @@
           name: currentUser,
           photo: userPhoto || "",
           online: false,
+          personalAIActive: false,
           lastSeen: Date.now()
         });
       }
@@ -586,6 +701,8 @@
       const isPartnerTyping = !!(partnerKey && typingMap[partnerKey] && typingMap[partnerKey].typing);
       if (isPartnerTyping) {
         statusEl.innerHTML = `<span class="status-typing">typing...</span>`;
+      } else if (partnerInfo.online && partnerInfo.personalAIActive) {
+        statusEl.innerHTML = `<span class="status-ai-busy">🤖 Chatting with Personal AI</span>`;
       } else if (partnerInfo.online) {
         statusEl.innerHTML = `<span class="status-online">Online</span>`;
       } else {
@@ -688,6 +805,7 @@
         name: currentUser,
         photo: userPhoto || "",
         online: isOnline,
+        personalAIActive: isOnline && isPersonalAIOpen,
         lastSeen: Date.now()
       });
       if (isOnline && isNearBottom()) markVisibleMessagesSeen();
@@ -695,6 +813,8 @@
 
     function startSession() {
       document.getElementById("auth-screen").style.display = "none";
+      loadPersonalMessages();
+      updatePaiBadgeUI();
 
       const myK = userKey(currentUser);
       const userStatusRef = ref(db, `rooms/${currentRoom}/users/${myK}`);
@@ -711,9 +831,10 @@
         name: currentUser,
         photo: userPhoto || "",
         online: true,
+        personalAIActive: false,
         lastSeen: Date.now()
       });
-      onDisconnect(userStatusRef).update({ online: false, lastSeen: Date.now() });
+      onDisconnect(userStatusRef).update({ online: false, personalAIActive: false, lastSeen: Date.now() });
 
       if (sharedApiKey) {
         set(ref(db, `rooms/${currentRoom}/apiKey`), sharedApiKey);
@@ -799,7 +920,7 @@
       const idx = cached.findIndex(m => m.id === msg.id);
       if (idx >= 0) cached[idx] = msg;
       else cached.push(msg);
-      if (cached.length > 200) cached = cached.slice(-200);
+      if (cached.length > 250) cached = cached.slice(-250);
       localStorage.setItem(`msgs_${currentRoom}`, JSON.stringify(cached));
     }
 
@@ -854,7 +975,6 @@
       return html;
     }
 
-    /* Full row swipe-to-reply across own, partner, and AI messages */
     function attachRowGestures(wrap, bubble, hint, msg) {
       let pressTimer = null;
       let startX = 0;
@@ -936,6 +1056,17 @@
       chatHistory = Array.from(messagesMap.values()).sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
       saveMessageToLocal(msg);
 
+      const isMe = msg.senderKey === userKey(currentUser);
+      const isPartnerMsg = !isMe && msg.sender !== "Gemini AI" && !msg.deletedForEveryone;
+
+      if (!existed && isLive && isPartnerMsg && msg.id !== lastNotifiedPartnerMsgId) {
+        lastNotifiedPartnerMsgId = msg.id;
+        if (isPersonalAIOpen && personalAIEnabled) {
+          paiUnreadCount += 1;
+          updatePaiBadgeUI();
+        }
+      }
+
       if (isHiddenForMe(msg)) {
         const existingWrap = document.getElementById(`wrap-${msg.id}`);
         if (existingWrap) existingWrap.remove();
@@ -945,7 +1076,6 @@
 
       const box = document.getElementById("chat-box");
       let wrap = document.getElementById(`wrap-${msg.id}`);
-      const isMe = msg.senderKey === userKey(currentUser);
       const isAI = msg.sender === "Gemini AI";
       const label = getDateLabel(msg.sentAt);
 
@@ -1008,6 +1138,303 @@
         new Notification(title, { body });
       }
     }
+
+    /* Personal Private AI Functions */
+    window.openPersonalAI = async () => {
+      isPersonalAIOpen = true;
+      paiUnreadCount = 0;
+      updatePaiBadgeUI();
+      loadPersonalMessages();
+      document.getElementById("personal-ai-screen").style.display = "flex";
+      if (currentRoom && currentUser) {
+        await update(ref(db, `rooms/${currentRoom}/users/${userKey(currentUser)}`), {
+          personalAIActive: true
+        });
+      }
+    };
+
+    window.closePersonalAI = async () => {
+      isPersonalAIOpen = false;
+      updatePaiBadgeUI();
+      document.getElementById("personal-ai-screen").style.display = "none";
+      if (currentRoom && currentUser) {
+        await update(ref(db, `rooms/${currentRoom}/users/${userKey(currentUser)}`), {
+          personalAIActive: false
+        });
+      }
+    };
+
+    window.togglePersonalAIEnabled = () => {
+      personalAIEnabled = !personalAIEnabled;
+      localStorage.setItem("personal_ai_enabled", String(personalAIEnabled));
+      updatePersonalAIToggleUI();
+    };
+
+    window.togglePersonalAIEnabledFromSettings = () => {
+      personalAIEnabled = document.getElementById("pai-enabled-toggle").checked;
+      localStorage.setItem("personal_ai_enabled", String(personalAIEnabled));
+      updatePersonalAIToggleUI();
+    };
+
+    function renderPersonalMessages() {
+      const box = document.getElementById("pai-chat-box");
+      if (!box) return;
+      box.innerHTML = "";
+      if (personalMessages.length === 0) {
+        const welcome = document.createElement("div");
+        welcome.className = "pai-bubble bot";
+        welcome.innerText = "Eta tor personal AI chat. Partner sudhu 🤖 icon dekhbe, kintu ekhane ki bolchis dekhte parbe na. Jhamela hole bolis bujhiye dibo, ar happy moment thakleo sathe achi!";
+        box.appendChild(welcome);
+        return;
+      }
+      personalMessages.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = `pai-bubble ${m.role === "user" ? "user" : "bot"}`;
+        div.innerText = m.text;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.sendPersonalAIMessage = async () => {
+      const input = document.getElementById("pai-input");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      personalMessages.push({ role: "user", text, time: formatTimeStr(Date.now()) });
+      savePersonalMessages();
+      renderPersonalMessages();
+
+      if (!personalAIEnabled) {
+        personalMessages.push({
+          role: "bot",
+          text: "Personal AI ekhon OFF kora ache. Opore 'AI: OFF'-e click kore ON kore ne!",
+          time: formatTimeStr(Date.now())
+        });
+        savePersonalMessages();
+        renderPersonalMessages();
+        return;
+      }
+
+      const keyToUse = (sharedApiKey || localStorage.getItem("gemini_api_key") || "").trim();
+      if (!keyToUse) {
+        personalMessages.push({
+          role: "bot",
+          text: "⚠️ Gemini API Key set kora nei! Settings-e giye API Key dao.",
+          time: formatTimeStr(Date.now())
+        });
+        savePersonalMessages();
+        renderPersonalMessages();
+        return;
+      }
+
+      const sharedRoomSnippet = chatHistory
+        .filter(m => !m.deletedForEveryone)
+        .slice(-25)
+        .map(m => `${m.sender}: ${m.text || "[" + m.type + "]"}`)
+        .join("\n");
+
+      const privateThreadSnippet = personalMessages
+        .slice(-14)
+        .map(m => `${m.role === "user" ? currentUser : "Personal AI"}: ${m.text}`)
+        .join("\n");
+
+      const prompt = `You are ${currentUser}'s private, confidential Personal AI inside a two-person relationship/chat room.
+The partner CANNOT see this private conversation. Speak naturally in Benglish (Bangla written in English letters) or Bangla matching the user's vibe—like a close, wise, grounded friend.
+
+Important behavior rules:
+- Do NOT force advice or lecture when everything is normal.
+- When there is tension, misunderstanding, hurt, trust issue, or argument ("jhamela", "bojhe na", "biswas ney", "vul bojhavuli", "rag"): listen empathetically to ${currentUser}'s private side AND consider the shared chat messages to help explain what might be happening and guide how to sort out the jhamela calmly and fairly.
+- When they are sharing happy, affectionate, or joyful moments ("happy", "valobasi", "moja", good vibes): match the warm, happy mood naturally without over-analyzing.
+- If the user asks about recent partner messages or wants tailored replies to each message, address them clearly one by one.
+
+--- SHARED ROOM CHAT ---
+${sharedRoomSnippet || "(No messages yet)"}
+
+--- PRIVATE PERSONAL AI THREAD ---
+${privateThreadSnippet}
+
+Latest private message from ${currentUser}: ${text}`;
+
+      const res = await callGeminiWithFallback(keyToUse, prompt);
+      personalMessages.push({
+        role: "bot",
+        text: res.ok ? res.text : `⚠️ Gemini Error: ${res.error}`,
+        time: formatTimeStr(Date.now())
+      });
+      savePersonalMessages();
+      renderPersonalMessages();
+    };
+
+    /* Chat History Clear (Only Me) + WhatsApp Export/Import */
+    window.confirmClearMyChatHistory = async () => {
+      const ok = confirm("⚠️ Warning: Eta click korle sudhu TOMAR chat history clear hoye jabe (partner-er chat delete hobe na). Confirm korte chas?");
+      if (!ok || !currentRoom || !currentUser) return;
+      const myK = userKey(currentUser);
+
+      for (const [id, msg] of messagesMap.entries()) {
+        await update(ref(db, `rooms/${currentRoom}/messages/${id}/deletedFor`), {
+          [myK]: true
+        });
+        const updated = { ...msg, deletedFor: { ...(msg.deletedFor || {}), [myK]: true } };
+        messagesMap.set(id, updated);
+        const wrap = document.getElementById(`wrap-${id}`);
+        if (wrap) wrap.remove();
+      }
+      localStorage.removeItem(`msgs_${currentRoom}`);
+      refreshPinnedBar();
+      alert("Tomar chat history clear hoye geche. Partner-er chat thik ache.");
+    };
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    window.exportChatWhatsAppTxt = () => {
+      const visibleMsgs = Array.from(messagesMap.values())
+        .filter(m => !m.deletedForEveryone && !isHiddenForMe(m))
+        .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
+
+      const lines = visibleMsgs.map((m) => {
+        const dt = new Date(m.sentAt || Date.now());
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const yy = String(dt.getFullYear()).slice(-2);
+        const timePart = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const body = m.text || (m.type === "image" ? "<Media omitted: image>" : "<Media omitted: audio>");
+        return `${dd}/${mm}/${yy}, ${timePart} - ${m.sender}: ${body}`;
+      });
+
+      triggerDownload(`WhatsApp Chat with ${currentRoom}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
+    };
+
+    window.exportChatJson = () => {
+      const visibleMsgs = Array.from(messagesMap.values())
+        .filter(m => !m.deletedForEveryone && !isHiddenForMe(m))
+        .sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
+
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        roomId: currentRoom,
+        exportedBy: currentUser,
+        messages: visibleMsgs
+      };
+      triggerDownload(`chat-backup-${currentRoom || "room"}.json`, JSON.stringify(payload, null, 2), "application/json");
+    };
+
+    function parseWhatsAppTxtLines(txt) {
+      const lines = txt.split(/\r?\n/);
+      const parsed = [];
+      const waRegex = /^(\d{1,2}\/\d{1,2}\/\d{2,4}),\s*(\d{1,2}:\d{2}(?:\s*[APap][Mm])?)\s*-\s*([^:]+):\s*(.*)$/;
+      let currentItem = null;
+
+      for (const rawLine of lines) {
+        const match = rawLine.match(waRegex);
+        if (match) {
+          if (currentItem) parsed.push(currentItem);
+          const [, dateStr, timeStr, senderName, msgBody] = match;
+          const ts = Date.parse(`${dateStr} ${timeStr}`) || Date.now();
+          currentItem = {
+            sender: senderName.trim(),
+            senderKey: userKey(senderName.trim()),
+            type: "text",
+            text: msgBody,
+            sentAt: ts,
+            time: new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            seenBy: {},
+            deletedFor: {},
+            starredBy: {},
+            deletedForEveryone: false
+          };
+        } else if (currentItem && rawLine.trim()) {
+          currentItem.text += "\n" + rawLine;
+        }
+      }
+      if (currentItem) parsed.push(currentItem);
+      return parsed;
+    }
+
+    async function extractZipTextEntries(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const dec = new TextDecoder("utf-8", { fatal: false });
+      let offset = 0;
+      let combinedTxt = "";
+
+      while (offset + 30 <= view.byteLength) {
+        const sig = view.getUint32(offset, true);
+        if (sig !== 0x04034b50) break;
+        const compMethod = view.getUint16(offset + 8, true);
+        const compSize = view.getUint32(offset + 18, true);
+        const nameLen = view.getUint16(offset + 26, true);
+        const extraLen = view.getUint16(offset + 28, true);
+        const nameStart = offset + 30;
+        const fileName = dec.decode(new Uint8Array(arrayBuffer, nameStart, nameLen));
+        const dataStart = nameStart + nameLen + extraLen;
+        const dataEnd = dataStart + compSize;
+
+        if (compMethod === 0 && fileName.toLowerCase().endsWith(".txt") && dataEnd <= view.byteLength) {
+          combinedTxt += "\n" + dec.decode(new Uint8Array(arrayBuffer, dataStart, compSize));
+        }
+        offset = dataEnd;
+      }
+      return combinedTxt.trim();
+    }
+
+    window.handleChatImport = async (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentRoom) return;
+
+      let importedMsgs = [];
+      const lowerName = file.name.toLowerCase();
+
+      if (lowerName.endsWith(".json")) {
+        const txt = await file.text();
+        const data = JSON.parse(txt);
+        const list = Array.isArray(data) ? data : (data.messages || []);
+        importedMsgs = list.map((m) => ({
+          sender: m.sender || currentUser,
+          senderKey: userKey(m.sender || currentUser),
+          type: m.type || "text",
+          text: m.text || "",
+          media: m.media || "",
+          sentAt: m.sentAt || Date.now(),
+          time: m.time || formatTimeStr(m.sentAt || Date.now()),
+          seenBy: {},
+          deletedFor: {},
+          starredBy: {},
+          deletedForEveryone: false
+        }));
+      } else if (lowerName.endsWith(".zip")) {
+        const buf = await file.arrayBuffer();
+        const unzippedTxt = await extractZipTextEntries(buf);
+        if (!unzippedTxt) {
+          return alert("ZIP file-er bhetore uncompressed .txt chat file paoa jayni (ba .txt file directly select koro).");
+        }
+        importedMsgs = parseWhatsAppTxtLines(unzippedTxt);
+      } else {
+        const txt = await file.text();
+        importedMsgs = parseWhatsAppTxtLines(txt);
+      }
+
+      if (importedMsgs.length === 0) {
+        return alert("Import korar moto kono chat line paoa jayni!");
+      }
+
+      for (const m of importedMsgs.slice(-150)) {
+        await push(ref(db, `rooms/${currentRoom}/messages`), m);
+      }
+      alert(`${Math.min(importedMsgs.length, 150)} ta message room-e import hoye geche!`);
+      e.target.value = "";
+    };
 
     window.handleTyping = () => {
       if (!currentRoom || !currentUser) return;
@@ -1288,6 +1715,7 @@ Speak naturally like a real, grounded friend in Benglish (Bangla written in Engl
 How to behave:
 - Read the conversation between both people carefully.
 - When there is a fight, tension, or misunderstanding ("jhamela", "vul bojhavuli", "ke vul", "bojhao") or when someone asks you to explain/sort things out: gently unpack what each person meant, point out where communication slipped or who missed what without humiliating either side, and help them understand each other calmly.
+- When the mood between them is happy and joyful, share in the happy moment naturally without forcing advice.
 - For general questions or normal chat: reply naturally, concisely, and conversationally.
 
 --- RECENT CONVERSATION ---
@@ -1487,6 +1915,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
           name: currentUser,
           photo: userPhoto || "",
           online: true,
+          personalAIActive: isPersonalAIOpen,
           lastSeen: Date.now()
         });
       }
@@ -1497,6 +1926,7 @@ Latest message from ${currentUser}: ${latestPrompt}`;
     window.openSettingsModal = () => {
       document.getElementById("api-key-input").value = sharedApiKey || localStorage.getItem("gemini_api_key") || "";
       document.getElementById("notif-toggle").checked = notifEnabled;
+      updatePersonalAIToggleUI();
       document.getElementById("settings-modal").style.display = "flex";
     };
 
