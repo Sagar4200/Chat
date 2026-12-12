@@ -20,7 +20,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Auth Screen */
     #auth-screen {
       position: fixed; inset: 0; background: var(--bg-dark); z-index: 100;
       display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px;
@@ -46,7 +45,6 @@
     .btn-primary { background: var(--accent); color: #0b141a; }
     .btn-secondary { background: #2a3942; color: var(--text-main); }
 
-    /* Header */
     header {
       background: var(--header-bg); padding: 10px 12px; display: flex; align-items: center;
       justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 10; gap: 8px;
@@ -73,7 +71,6 @@
     .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
     .icon-btn { background: none; border: none; color: var(--text-muted); font-size: 19px; cursor: pointer; padding: 4px; }
 
-    /* Chat Feed */
     #chat-box {
       flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
       background-image: radial-gradient(#182229 1px, transparent 1px); background-size: 20px 20px;
@@ -105,14 +102,12 @@
     .tick.seen { color: var(--blue-tick); }
     .reply-trigger { cursor: pointer; opacity: 0.75; font-size: 12px; margin-left: 2px; }
 
-    /* Reply Bar */
     #reply-bar {
       display: none; background: var(--header-bg); padding: 8px 14px;
       border-top: 1px solid var(--border); justify-content: space-between; align-items: center;
     }
     #reply-bar-text { font-size: 12px; color: var(--text-muted); border-left: 3px solid var(--accent); padding-left: 8px; }
 
-    /* Footer */
     footer {
       background: var(--header-bg); padding: 8px 10px; display: flex; align-items: center; gap: 8px;
     }
@@ -126,7 +121,6 @@
     }
     .circle-btn.recording { background: #ef4444; color: white; }
 
-    /* Settings Modal */
     #settings-modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       z-index: 200; justify-content: center; align-items: center; padding: 20px;
@@ -141,7 +135,6 @@
 </head>
 <body>
 
-  <!-- Login / Room Screen -->
   <div id="auth-screen">
     <div class="auth-card">
       <h2>AI Duo Chat</h2>
@@ -165,7 +158,6 @@
     </div>
   </div>
 
-  <!-- Main Chat UI -->
   <header>
     <div class="header-left">
       <div class="avatar" id="room-avatar">R</div>
@@ -199,7 +191,6 @@
     <button class="circle-btn" onclick="sendText()">➤</button>
   </footer>
 
-  <!-- Settings Modal -->
   <div id="settings-modal">
     <div class="modal-box">
       <h3>⚙️ Gemini AI Settings</h3>
@@ -546,7 +537,7 @@
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes("generateContent")
         );
-        const preferred = supported.find(m => m.name.includes("flash")) || supported[0];
+        const preferred = supported.find(m => m.name.includes("3.5-flash-lite") || m.name.includes("3.5-flash") || m.name.includes("flash")) || supported[0];
         return preferred ? preferred.name.replace(/^models\//, "") : null;
       } catch {
         return null;
@@ -555,7 +546,7 @@
 
     async function callGeminiWithFallback(apiKey, promptText) {
       const versions = ["v1beta", "v1"];
-      const fallbackModels = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"];
+      const fallbackModels = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
       let lastError = "";
 
       for (const ver of versions) {
