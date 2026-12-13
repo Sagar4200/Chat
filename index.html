@@ -51,6 +51,7 @@
     header {
       background: var(--header-bg); padding: 9px 10px; display: flex; align-items: center;
       justify-content: space-between; border-bottom: 1px solid var(--border); z-index: 15; gap: 6px;
+      position: relative;
     }
     .header-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; cursor: pointer; }
     .avatar {
@@ -86,6 +87,15 @@
       align-items: center; justify-content: center;
     }
 
+    /* WhatsApp-Style Selection Top Action Bar */
+    #wa-select-bar {
+      display: none; position: absolute; inset: 0; background: var(--header-bg);
+      z-index: 30; align-items: center; justify-content: space-between; padding: 8px 12px; gap: 6px;
+    }
+    .wa-select-left { display: flex; align-items: center; gap: 12px; }
+    #wa-select-count { font-size: 16px; font-weight: 700; color: var(--text-main); }
+    .wa-select-actions { display: flex; align-items: center; gap: 4px; }
+
     /* Pinned Messages Bar (Max 5) */
     #pinned-bar {
       display: none; background: #182229; border-bottom: 1px solid var(--border);
@@ -98,13 +108,13 @@
     .pin-counter { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
 
     /* Chat Area Wrapper */
-    #chat-wrapper { position: relative; flex: 1; display: flex; overflow: hidden; }
+    #chat-wrapper { position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
     /* Chat Feed */
     #chat-box {
       flex: 1; overflow-y: auto; padding: 12px 14px 20px; display: flex; flex-direction: column; gap: 8px;
       background-image: radial-gradient(#182229 1px, transparent 1px); background-size: 20px 20px;
-      scroll-behavior: auto;
+      scroll-behavior: smooth;
     }
     .date-divider {
       align-self: center; background: #182229; color: var(--text-muted);
@@ -113,8 +123,9 @@
     }
     .msg-wrap {
       display: flex; flex-direction: column; width: 100%; position: relative;
-      user-select: none; touch-action: pan-y;
+      user-select: none; touch-action: pan-y; border-radius: 10px;
     }
+    .msg-wrap.selected-row { background: rgba(0, 168, 132, 0.16); }
     .swipe-reply-hint {
       position: absolute; left: 6px; top: 50%; transform: translateY(-50%) scale(0.75);
       width: 28px; height: 28px; border-radius: 50%; background: rgba(42, 57, 66, 0.9);
@@ -153,9 +164,27 @@
     .tick.double { letter-spacing: -3px; }
     .tick.seen { color: var(--blue-tick); }
 
+    /* WhatsApp-Style Live Typing Indicator Strip Above Input */
+    #typing-indicator-strip {
+      display: none; align-self: flex-start; margin: 0 12px 6px;
+      background: var(--msg-in); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 14px; font-size: 12px; color: var(--accent);
+      align-items: center; gap: 6px; z-index: 14; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .typing-dots span {
+      display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--accent); margin: 0 1px; animation: typingBounce 1.1s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
     /* Floating Scroll-to-Bottom Button + Unread Count */
     #scroll-down-btn {
-      display: none; position: fixed; right: 16px; bottom: 78px; z-index: 25;
+      display: none; position: fixed; right: 16px; bottom: 84px; z-index: 25;
       width: 44px; height: 44px; border-radius: 50%; background: #202c33; color: var(--text-muted);
       border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.45);
       align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
@@ -201,12 +230,7 @@
       padding: 22px; border-radius: 16px; border: 1px solid var(--border);
     }
     .modal-box h3 { margin-bottom: 12px; color: var(--accent); font-size: 18px; }
-    .action-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .action-item {
-      background: #2a3942; color: var(--text-main); border: none; padding: 12px 14px;
-      border-radius: 10px; text-align: left; font-size: 14px; cursor: pointer; font-weight: 500;
-    }
-    .action-item.danger { color: #fca5a5; }
+    .btn { display: block; }
     .info-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; display: flex; justify-content: space-between; gap: 10px; }
     .info-label { color: var(--text-muted); }
 
@@ -340,6 +364,21 @@
       </button>
       <button class="icon-btn" onclick="openSettingsModal()" title="Settings">⚙️</button>
     </div>
+
+    <!-- WhatsApp-Style Top Message Selection Action Bar -->
+    <div id="wa-select-bar">
+      <div class="wa-select-left">
+        <button class="icon-btn" onclick="clearMessageSelection()" style="color:#fff; font-size:20px;">←</button>
+        <span id="wa-select-count">1</span>
+      </div>
+      <div class="wa-select-actions">
+        <button class="icon-btn" id="wa-act-reply" onclick="waSelectedReply()" title="Reply" style="color:#fff;">↩</button>
+        <button class="icon-btn" onclick="waSelectedStar()" title="Star" style="color:#fff;">⭐</button>
+        <button class="icon-btn" id="wa-act-pin" onclick="waSelectedPin()" title="Pin" style="color:#fff;">📌</button>
+        <button class="icon-btn" onclick="waSelectedDelete()" title="Delete" style="color:#fff;">🗑️</button>
+        <button class="icon-btn" id="wa-act-info" onclick="waSelectedInfo()" title="Info" style="color:#fff;">ℹ️</button>
+      </div>
+    </div>
   </header>
 
   <!-- Pinned Messages Strip (Max 5) -->
@@ -354,6 +393,13 @@
   <!-- Chat Feed + Scroll Down Badge -->
   <div id="chat-wrapper">
     <div id="chat-box" onscroll="handleChatScroll()"></div>
+
+    <!-- Live Typing Strip Above Input -->
+    <div id="typing-indicator-strip">
+      <span id="typing-indicator-label">Partner is typing</span>
+      <span class="typing-dots"><span></span><span></span><span></span></span>
+    </div>
+
     <button id="scroll-down-btn" onclick="fastScrollToBottom()" title="Scroll to bottom">
       <span>⌄</span>
       <span id="unread-badge">0</span>
@@ -390,7 +436,7 @@
   <footer>
     <input type="file" id="photo-input" accept="image/*" hidden onchange="handlePhotoUpload(event)" />
     <button class="icon-btn" onclick="document.getElementById('photo-input').click()" title="Send Photo">📷</button>
-    <textarea id="msg-input" rows="1" placeholder="Message ('Hy AI' / 'Bye AI')..." oninput="onMsgInput()" onkeydown="handleMsgKeydown(event)"></textarea>
+    <textarea id="msg-input" rows="1" placeholder="Message ('Hy AI' / 'Bye AI')..." onfocus="liftLastMessageAboveInput()" oninput="onMsgInput()" onkeydown="handleMsgKeydown(event)"></textarea>
     <button class="circle-btn" id="mic-btn" onclick="toggleRecording()" title="Voice Message">🎤</button>
     <button class="circle-btn" onclick="sendText()" title="Send">➤</button>
   </footer>
@@ -434,19 +480,14 @@
     </div>
   </div>
 
-  <!-- Message Long-Press Menu -->
-  <div id="msg-menu-modal" class="modal-overlay" onclick="if(event.target===this) closeMsgMenu()">
+  <!-- Delete Choice Modal for Selected Messages -->
+  <div id="delete-choice-modal" class="modal-overlay" onclick="if(event.target===this) closeDeleteChoiceModal()">
     <div class="modal-box">
-      <h3 id="msg-menu-title">Message Options</h3>
-      <div class="action-list">
-        <button class="action-item" onclick="showMessageInfo()">ℹ️ Message Info (Sent & Seen Time)</button>
-        <button class="action-item" onclick="replyFromMenu()">↩ Reply</button>
-        <button class="action-item" id="btn-star-msg" onclick="toggleStarMessage()">⭐ Star Message</button>
-        <button class="action-item" id="btn-pin-msg" onclick="togglePinMessage()">📌 Pin Message (Max 5)</button>
-        <button class="action-item danger" onclick="deleteForMe()">🗑️ Delete for Me</button>
-        <button class="action-item danger" id="btn-del-everyone" onclick="deleteForEveryone()">🔥 Delete for Everyone</button>
-      </div>
-      <button class="btn btn-secondary" style="margin-top:12px;" onclick="closeMsgMenu()">Cancel</button>
+      <h3>Delete Message</h3>
+      <p id="delete-choice-desc" style="font-size:13.5px; color:var(--text-muted); margin-bottom:14px;"></p>
+      <button class="btn btn-secondary" onclick="execDeleteForMe()">🗑️ Delete for Me</button>
+      <button class="btn btn-danger" id="btn-exec-del-everyone" onclick="execDeleteForEveryone()">🔥 Delete for Everyone</button>
+      <button class="btn btn-secondary" style="margin-top:10px;" onclick="closeDeleteChoiceModal()">Cancel</button>
     </div>
   </div>
 
@@ -535,7 +576,7 @@
     let discoveredModel = null;
     let aiActive = false;
     let replyContext = null;
-    let selectedMsgForMenu = null;
+    let selectedMsgIds = new Set();
     let currentPhotoUrl = "";
     let typingTimeout = null;
     let chatHistory = [];
@@ -627,6 +668,18 @@
       }
     });
 
+    window.liftLastMessageAboveInput = () => {
+      setTimeout(() => {
+        const box = document.getElementById("chat-box");
+        if (!box) return;
+        const lastWrap = box.lastElementChild;
+        if (lastWrap) {
+          lastWrap.scrollIntoView({ behavior: "smooth", block: "end" });
+        }
+        box.scrollTop = box.scrollHeight;
+      }, 120);
+    };
+
     function autoResizeMsgInput() {
       const ta = document.getElementById("msg-input");
       if (!ta) return;
@@ -637,6 +690,7 @@
     window.onMsgInput = () => {
       autoResizeMsgInput();
       handleTyping();
+      liftLastMessageAboveInput();
     };
 
     window.handleMsgKeydown = (e) => {
@@ -710,12 +764,27 @@
 
     function formatLastSeen(ts) {
       if (!ts) return "offline";
-      const diffMin = Math.floor((Date.now() - ts) / 60000);
-      if (diffMin < 1) return "just now";
-      if (diffMin < 60) return `${diffMin}m ago`;
-      const hrs = Math.floor(diffMin / 60);
-      if (hrs < 24) return `${hrs}h ago`;
-      return new Date(ts).toLocaleDateString();
+      const diffMs = Math.max(0, Date.now() - ts);
+      const diffMin = Math.floor(diffMs / 60000);
+
+      if (diffMin < 40) {
+        if (diffMin < 1) return "just now";
+        return `${diffMin}m ago`;
+      }
+
+      const target = new Date(ts);
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+      const diffDays = Math.round((startToday - startTarget) / 86400000);
+      const clock = target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      if (diffDays <= 0) return `today at ${clock}`;
+      if (diffDays === 1) return `yesterday at ${clock}`;
+      const dd = String(target.getDate()).padStart(2, "0");
+      const mm = String(target.getMonth() + 1).padStart(2, "0");
+      const yyyy = target.getFullYear();
+      return `${dd}/${mm}/${yyyy} at ${clock}`;
     }
 
     function getDateLabel(ts) {
@@ -736,6 +805,22 @@
       const mm = String(target.getMonth() + 1).padStart(2, "0");
       const yyyy = target.getFullYear();
       return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function renderTypingStrip(partnerName, isPartnerTyping) {
+      const strip = document.getElementById("typing-indicator-strip");
+      const label = document.getElementById("typing-indicator-label");
+      if (!strip || !label) return;
+      if (isPartnerTyping) {
+        label.innerText = `${partnerName} is typing`;
+        strip.style.display = "flex";
+        if (isNearBottom()) {
+          const box = document.getElementById("chat-box");
+          box.scrollTop = box.scrollHeight;
+        }
+      } else {
+        strip.style.display = "none";
+      }
     }
 
     function renderPartnerHeader() {
@@ -760,11 +845,14 @@
 
       const statusEl = document.getElementById("partner-status-line");
       if (!partnerInfo) {
+        renderTypingStrip("Partner", false);
         statusEl.innerHTML = `<span class="status-offline">Room #${escapeHtml(currentRoom)} · Partner joining...</span>`;
         return;
       }
 
       const isPartnerTyping = !!(partnerKey && typingMap[partnerKey] && typingMap[partnerKey].typing);
+      renderTypingStrip(partnerName, isPartnerTyping);
+
       if (isPartnerTyping) {
         statusEl.innerHTML = `<span class="status-typing">typing...</span>`;
       } else if (partnerInfo.online && partnerInfo.personalAIActive) {
@@ -997,6 +1085,8 @@
 
     function removeMessageFromUI(msgId) {
       messagesMap.delete(msgId);
+      selectedMsgIds.delete(msgId);
+      syncSelectionBar();
       chatHistory = Array.from(messagesMap.values());
       const wrap = document.getElementById(`wrap-${msgId}`);
       if (wrap) wrap.remove();
@@ -1049,28 +1139,184 @@
       return html;
     }
 
+    /* WhatsApp-Style Top Selection Action Bar Helpers */
+    function syncSelectionBar() {
+      const bar = document.getElementById("wa-select-bar");
+      const countEl = document.getElementById("wa-select-count");
+      if (!bar || !countEl) return;
+
+      if (selectedMsgIds.size === 0) {
+        bar.style.display = "none";
+        return;
+      }
+
+      bar.style.display = "flex";
+      countEl.innerText = String(selectedMsgIds.size);
+      const single = selectedMsgIds.size === 1;
+      document.getElementById("wa-act-reply").style.display = single ? "inline-flex" : "none";
+      document.getElementById("wa-act-pin").style.display = single ? "inline-flex" : "none";
+      document.getElementById("wa-act-info").style.display = single ? "inline-flex" : "none";
+    }
+
+    function toggleSelectMessage(msgId) {
+      const wrap = document.getElementById(`wrap-${msgId}`);
+      if (selectedMsgIds.has(msgId)) {
+        selectedMsgIds.delete(msgId);
+        if (wrap) wrap.classList.remove("selected-row");
+      } else {
+        selectedMsgIds.add(msgId);
+        if (wrap) wrap.classList.add("selected-row");
+      }
+      syncSelectionBar();
+    }
+
+    window.clearMessageSelection = () => {
+      selectedMsgIds.forEach((id) => {
+        const wrap = document.getElementById(`wrap-${id}`);
+        if (wrap) wrap.classList.remove("selected-row");
+      });
+      selectedMsgIds.clear();
+      syncSelectionBar();
+    };
+
+    function getSingleSelectedMessage() {
+      if (selectedMsgIds.size !== 1) return null;
+      const firstId = Array.from(selectedMsgIds)[0];
+      return messagesMap.get(firstId) || null;
+    }
+
+    window.waSelectedReply = () => {
+      const m = getSingleSelectedMessage();
+      clearMessageSelection();
+      if (m && !m.deletedForEveryone) triggerReplyTo(m);
+    };
+
+    window.waSelectedStar = async () => {
+      const ids = Array.from(selectedMsgIds);
+      clearMessageSelection();
+      const myK = userKey(currentUser);
+      for (const id of ids) {
+        const m = messagesMap.get(id);
+        if (!m || m.deletedForEveryone) continue;
+        const nextStar = !isStarredByMe(m);
+        await update(ref(db, `rooms/${currentRoom}/messages/${id}/starredBy`), {
+          [myK]: nextStar ? true : null
+        });
+        const updated = { ...m, starredBy: { ...(m.starredBy || {}), [myK]: nextStar } };
+        upsertMessage(updated, false);
+      }
+    };
+
+    window.waSelectedPin = async () => {
+      const m = getSingleSelectedMessage();
+      clearMessageSelection();
+      if (!m || m.deletedForEveryone) return;
+      if (isPinnedMsg(m.id)) {
+        await remove(ref(db, `rooms/${currentRoom}/pinned/${m.id}`));
+      } else {
+        if (pinnedOrder.length >= 5) {
+          return alert("Ekta room-e highest 5-ta message pin kora jabe! Age ekta unpin koro.");
+        }
+        await set(ref(db, `rooms/${currentRoom}/pinned/${m.id}`), { pinnedAt: Date.now() });
+      }
+    };
+
+    window.waSelectedInfo = () => {
+      const m = getSingleSelectedMessage();
+      clearMessageSelection();
+      if (!m) return;
+      const seenEntries = Object.values(m.seenBy || {});
+      const seenHtml = seenEntries.length > 0
+        ? seenEntries.map(s => `<div class="info-row"><span class="info-label">Seen by ${escapeHtml(s.name || "User")}</span><strong>${formatTimeStr(s.seenAt)}</strong></div>`).join("")
+        : `<div class="info-row"><span class="info-label">Seen Status</span><span>Not seen yet</span></div>`;
+
+      document.getElementById("msg-info-content").innerHTML = `
+        <div class="info-row"><span class="info-label">Sender</span><strong>${escapeHtml(m.sender)}</strong></div>
+        <div class="info-row"><span class="info-label">Sent Time</span><strong>${formatTimeStr(m.sentAt)} (${m.time || ""})</strong></div>
+        ${seenHtml}
+      `;
+      document.getElementById("msg-info-modal").style.display = "flex";
+    };
+
+    window.closeMsgInfo = () => {
+      document.getElementById("msg-info-modal").style.display = "none";
+    };
+
+    let pendingDeleteIds = [];
+    window.waSelectedDelete = () => {
+      if (selectedMsgIds.size === 0) return;
+      pendingDeleteIds = Array.from(selectedMsgIds);
+      const allMine = pendingDeleteIds.every((id) => {
+        const m = messagesMap.get(id);
+        return m && m.senderKey === userKey(currentUser) && !m.deletedForEveryone;
+      });
+      document.getElementById("delete-choice-desc").innerText =
+        `${pendingDeleteIds.length} ta message delete korte chas?`;
+      document.getElementById("btn-exec-del-everyone").style.display = allMine ? "block" : "none";
+      document.getElementById("delete-choice-modal").style.display = "flex";
+    };
+
+    window.closeDeleteChoiceModal = () => {
+      document.getElementById("delete-choice-modal").style.display = "none";
+      pendingDeleteIds = [];
+    };
+
+    window.execDeleteForMe = async () => {
+      const ids = [...pendingDeleteIds];
+      closeDeleteChoiceModal();
+      clearMessageSelection();
+      const myK = userKey(currentUser);
+      for (const id of ids) {
+        const m = messagesMap.get(id);
+        if (!m) continue;
+        await update(ref(db, `rooms/${currentRoom}/messages/${id}/deletedFor`), { [myK]: true });
+        upsertMessage({ ...m, deletedFor: { ...(m.deletedFor || {}), [myK]: true } }, false);
+      }
+    };
+
+    window.execDeleteForEveryone = async () => {
+      const ids = [...pendingDeleteIds];
+      closeDeleteChoiceModal();
+      clearMessageSelection();
+      for (const id of ids) {
+        const m = messagesMap.get(id);
+        if (!m || m.senderKey !== userKey(currentUser)) continue;
+        await remove(ref(db, `rooms/${currentRoom}/pinned/${id}`));
+        await update(ref(db, `rooms/${currentRoom}/messages/${id}`), {
+          deletedForEveryone: true,
+          text: "",
+          media: ""
+        });
+      }
+    };
+
     function attachRowGestures(wrap, bubble, hint, msg) {
       let pressTimer = null;
       let startX = 0;
       let startY = 0;
       let swiping = false;
       let movedX = 0;
+      let longPressed = false;
 
-      const openMenu = (e) => {
+      const enterSelection = (e) => {
         if (e) e.preventDefault();
-        const latest = messagesMap.get(msg.id) || msg;
-        selectedMsgForMenu = latest;
-        document.getElementById("msg-menu-title").innerText = `${latest.sender} · ${latest.time || ""}`;
-        document.getElementById("btn-del-everyone").style.display =
-          latest.senderKey === userKey(currentUser) && !latest.deletedForEveryone ? "block" : "none";
-        document.getElementById("btn-star-msg").innerText =
-          isStarredByMe(latest) ? "☆ Unstar Message" : "⭐ Star Message";
-        document.getElementById("btn-pin-msg").innerText =
-          isPinnedMsg(latest.id) ? "📍 Unpin Message" : "📌 Pin Message (Max 5)";
-        document.getElementById("msg-menu-modal").style.display = "flex";
+        longPressed = true;
+        if (!selectedMsgIds.has(msg.id)) {
+          toggleSelectMessage(msg.id);
+        }
       };
 
-      bubble.oncontextmenu = openMenu;
+      bubble.oncontextmenu = enterSelection;
+
+      bubble.onclick = () => {
+        if (longPressed) {
+          longPressed = false;
+          return;
+        }
+        if (selectedMsgIds.size > 0) {
+          toggleSelectMessage(msg.id);
+        }
+      };
 
       wrap.addEventListener("touchstart", (e) => {
         if (!e.touches || !e.touches[0]) return;
@@ -1078,9 +1324,10 @@
         startY = e.touches[0].clientY;
         swiping = false;
         movedX = 0;
+        longPressed = false;
         pressTimer = setTimeout(() => {
-          if (!swiping) openMenu(null);
-        }, 480);
+          if (!swiping) enterSelection(null);
+        }, 450);
       }, { passive: true });
 
       wrap.addEventListener("touchmove", (e) => {
@@ -1091,7 +1338,7 @@
           clearTimeout(pressTimer);
           return;
         }
-        if (dx > 12) {
+        if (dx > 12 && selectedMsgIds.size === 0) {
           swiping = true;
           clearTimeout(pressTimer);
           movedX = Math.min(dx, 78);
@@ -1156,7 +1403,7 @@
       if (!wrap) {
         wrap = document.createElement("div");
         wrap.id = `wrap-${msg.id}`;
-        wrap.className = "msg-wrap";
+        wrap.className = `msg-wrap${selectedMsgIds.has(msg.id) ? " selected-row" : ""}`;
         wrap.dataset.dateLabel = label;
 
         const prevWrap = box.lastElementChild;
@@ -1191,6 +1438,7 @@
           document.getElementById("scroll-down-btn").style.display = "flex";
         }
       } else {
+        wrap.className = `msg-wrap${selectedMsgIds.has(msg.id) ? " selected-row" : ""}`;
         const bubble = document.getElementById(`msg-${msg.id}`);
         const hint = wrap.querySelector(".swipe-reply-hint");
         if (bubble) {
@@ -1584,97 +1832,12 @@ Latest message from ${currentUser}: ${text}`;
       document.getElementById("reply-bar").style.display = "flex";
       document.getElementById("reply-bar-text").innerText = `Replying to ${replyContext.sender}: ${replyContext.text.slice(0, 45)}`;
       document.getElementById("msg-input").focus();
+      liftLastMessageAboveInput();
     }
 
     window.cancelReply = () => {
       replyContext = null;
       document.getElementById("reply-bar").style.display = "none";
-    };
-
-    window.closeMsgMenu = () => {
-      document.getElementById("msg-menu-modal").style.display = "none";
-    };
-
-    window.replyFromMenu = () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (m && !m.deletedForEveryone) triggerReplyTo(m);
-    };
-
-    window.toggleStarMessage = async () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (!m || m.deletedForEveryone) return;
-      const myK = userKey(currentUser);
-      const nextStar = !isStarredByMe(m);
-      await update(ref(db, `rooms/${currentRoom}/messages/${m.id}/starredBy`), {
-        [myK]: nextStar ? true : null
-      });
-      const updated = {
-        ...m,
-        starredBy: { ...(m.starredBy || {}), [myK]: nextStar }
-      };
-      upsertMessage(updated, false);
-    };
-
-    window.togglePinMessage = async () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (!m || m.deletedForEveryone) return;
-      if (isPinnedMsg(m.id)) {
-        await remove(ref(db, `rooms/${currentRoom}/pinned/${m.id}`));
-      } else {
-        if (pinnedOrder.length >= 5) {
-          return alert("Ekta room-e highest 5-ta message pin kora jabe! Age ekta unpin koro.");
-        }
-        await set(ref(db, `rooms/${currentRoom}/pinned/${m.id}`), {
-          pinnedAt: Date.now()
-        });
-      }
-    };
-
-    window.showMessageInfo = () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (!m) return;
-      const seenEntries = Object.values(m.seenBy || {});
-      const seenHtml = seenEntries.length > 0
-        ? seenEntries.map(s => `<div class="info-row"><span class="info-label">Seen by ${escapeHtml(s.name || "User")}</span><strong>${formatTimeStr(s.seenAt)}</strong></div>`).join("")
-        : `<div class="info-row"><span class="info-label">Seen Status</span><span>Not seen yet</span></div>`;
-
-      document.getElementById("msg-info-content").innerHTML = `
-        <div class="info-row"><span class="info-label">Sender</span><strong>${escapeHtml(m.sender)}</strong></div>
-        <div class="info-row"><span class="info-label">Sent Time</span><strong>${formatTimeStr(m.sentAt)} (${m.time || ""})</strong></div>
-        ${seenHtml}
-      `;
-      document.getElementById("msg-info-modal").style.display = "flex";
-    };
-
-    window.closeMsgInfo = () => {
-      document.getElementById("msg-info-modal").style.display = "none";
-    };
-
-    window.deleteForMe = async () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (!m) return;
-      await update(ref(db, `rooms/${currentRoom}/messages/${m.id}/deletedFor`), {
-        [userKey(currentUser)]: true
-      });
-      const updated = { ...m, deletedFor: { ...(m.deletedFor || {}), [userKey(currentUser)]: true } };
-      upsertMessage(updated, false);
-    };
-
-    window.deleteForEveryone = async () => {
-      const m = selectedMsgForMenu;
-      closeMsgMenu();
-      if (!m || m.senderKey !== userKey(currentUser)) return;
-      await remove(ref(db, `rooms/${currentRoom}/pinned/${m.id}`));
-      await update(ref(db, `rooms/${currentRoom}/messages/${m.id}`), {
-        deletedForEveryone: true,
-        text: "",
-        media: ""
-      });
     };
 
     window.openPhotoViewer = (msgId) => {
@@ -1733,11 +1896,13 @@ Latest message from ${currentUser}: ${text}`;
 
       if (!isOnlineNetwork) {
         upsertMessage({ id: localId, ...msgObj, pendingSync: true }, true);
+        liftLastMessageAboveInput();
         return;
       }
 
       const newRef = await push(ref(db, `rooms/${currentRoom}/messages`), msgObj);
       upsertMessage({ id: newRef.key, ...msgObj, pendingSync: false }, false);
+      liftLastMessageAboveInput();
 
       const lower = text.toLowerCase();
       if (lower.includes("hy ai") || lower.includes("hi ai") || lower.includes("hey ai")) {
